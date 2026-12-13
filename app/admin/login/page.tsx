@@ -1,52 +1,57 @@
 "use client";
-import { useState } from "react";
+
 import { useRouter } from "next/navigation";
-import GlassCard from '../../../components/GlassCard';
+import { useState, type FormEvent } from "react";
+import Logo from "@/components/Logo";
+import FormError from "@/components/FormError";
+import { messageFrom, sendJson } from "@/lib/submit";
 
-export default function AdminLogin() {
-	const [secret, setSecret] = useState("");
-	const [error, setError] = useState("");
-	const router = useRouter();
+export default function AdminLoginPage() {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-	async function handleSubmit(e: React.FormEvent) {
-		e.preventDefault();
-		setError("");
-		// TODO: Replace with real server action
-		const res = await fetch("/api/admin/login", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ secret }),
-		});
-		if (res.ok) {
-			router.push("/admin/dashboard");
-		} else {
-			const data = await res.json().catch(() => null);
-			setError(data?.error || "Login failed");
-		}
-	}
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const secret = new FormData(event.currentTarget).get("secret");
+    setBusy(true);
+    setError(null);
+    try {
+      await sendJson("/api/admin/login", "POST", { secret });
+      router.replace("/admin/dashboard");
+    } catch (err) {
+      setError(messageFrom(err));
+      setBusy(false);
+    }
+  }
 
-	return (
-		<div className="flex items-center justify-center min-h-[60vh]">
-			<GlassCard className="p-8 w-full">
-				<h1 className="text-2xl font-bold text-black mb-4">Admin Login</h1>
-				<form onSubmit={handleSubmit} className="flex flex-col gap-4">
-					<input
-						type="password"
-						placeholder="Admin Secret"
-						className="px-4 py-3 rounded-lg bg-dark/80 border border-glassBorder text-black focus:outline-none focus:ring-2 focus:ring-indigo-500"
-						value={secret}
-						onChange={e => setSecret(e.target.value)}
-						required
-					/>
-					<button
-						type="submit"
-						   className="mt-2 px-6 py-3 rounded-xl bg-linear-to-r from-pink-500 to-indigo-500 text-black font-semibold shadow-lg hover:scale-105 transition-transform"
-					>
-						Login
-					</button>
-				</form>
-				{error && <div className="mt-4 text-red-400 text-sm">{error}</div>}
-			</GlassCard>
-		</div>
-	);
+  return (
+    <div className="grid min-h-dvh place-items-center px-5 py-12">
+      <div className="w-full max-w-sm">
+        <Logo variant="stacked" className="mx-auto h-36" />
+        <h1 className="mt-7 text-center text-title-2">Sign in to the admin</h1>
+        <form onSubmit={handleSubmit} className="mt-8 space-y-4">
+          <div>
+            <label htmlFor="secret" className="field-label">
+              Admin password
+            </label>
+            <input
+              id="secret"
+              name="secret"
+              type="password"
+              autoComplete="current-password"
+              autoFocus
+              required
+              aria-invalid={error ? true : undefined}
+              className="field"
+            />
+          </div>
+          <FormError message={error} />
+          <button type="submit" disabled={busy} className="btn btn-filled w-full">
+            {busy ? "Signing in…" : "Sign in"}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
 }

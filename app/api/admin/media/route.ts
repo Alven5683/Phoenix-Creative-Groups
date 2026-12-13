@@ -1,34 +1,17 @@
 import { NextResponse } from "next/server";
-import cloudinary from "@/lib/cloudinary";
-import { requireAdmin } from "@/lib/adminAuth";
+import { ApiError, adminRoute } from "@/lib/api";
+import { listImages, saveImage } from "@/lib/media";
+import { MAX_UPLOAD_BYTES, TOO_LARGE_MESSAGE } from "@/lib/uploads";
 
-export async function POST(request: Request) {
-  const unauthorized = await requireAdmin();
-  if (unauthorized) return unauthorized;
+export const GET = adminRoute(async () => {
+  return NextResponse.json(await listImages());
+});
 
-  try {
-    const formData = await request.formData();
-    const file = formData.get("file") as File | null;
-    if (!file) {
-      return NextResponse.json({ error: "File is required" }, { status: 400 });
-    }
+export const POST = adminRoute(async (request: Request) => {
+  const file = (await request.formData()).get("file");
+  if (!(file instanceof File) || file.size === 0) throw new ApiError(400, "Choose an image to upload.");
+  if (file.size > MAX_UPLOAD_BYTES) throw new ApiError(400, TOO_LARGE_MESSAGE);
 
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-
-    const uploaded = await new Promise<{ secure_url: string }>((resolve, reject) => {
-      const stream = cloudinary.uploader.upload_stream(
-        { folder: "phoenix/media", resource_type: "image" },
-        (error, result) => {
-          if (error || !result) return reject(error || new Error("Upload failed"));
-          resolve({ secure_url: result.secure_url });
-        }
-      );
-      stream.end(buffer);
-    });
-
-    return NextResponse.json({ url: uploaded.secure_url });
-  } catch {
-    return NextResponse.json({ error: "Upload failed" }, { status: 500 });
-  }
-}
+  const url = await saveImage(Buffer.from(await file.arrayBuffer()));
+  return NextResponse.json({ url }, { status: 201 });
+});

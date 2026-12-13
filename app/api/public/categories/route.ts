@@ -1,9 +1,5 @@
 import { NextResponse } from "next/server";
-import { dbConnect } from "@/lib/db";
+import { publicRoute } from "@/lib/api";
 import Category from "@/models/Category";
 
-export async function GET() {
-  await dbConnect();
-  const categories = await Category.find({});
-  return NextResponse.json(categories);
-}
+export const GET = publicRoute(async () => NextResponse.json(await Category.find({}).sort({ name: 1 })));

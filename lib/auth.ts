@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 const ADMIN_SECRET = process.env.ADMIN_SECRET;
 const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRES_IN = '7d';
-const COOKIE_NAME = 'phoenix_admin_token';
+export const ADMIN_COOKIE = 'phoenix_admin_token';
 
 export function verifyAdminSecret(secret: string) {
 	return Boolean(ADMIN_SECRET) && secret === ADMIN_SECRET;
@@ -36,7 +36,7 @@ export async function isAdminAuthenticated() {
 // This function must be called inside a Next.js Server Action or Route Handler where cookies().set is available
 export async function setAdminCookie(token: string) {
 	const cookieStore = await cookies();
-	cookieStore.set(COOKIE_NAME, token, {
+	cookieStore.set(ADMIN_COOKIE, token, {
 		httpOnly: true,
 		secure: process.env.NODE_ENV === 'production',
 		sameSite: 'lax',
@@ -48,12 +48,12 @@ export async function setAdminCookie(token: string) {
 
 export async function getAdminToken() {
 	const cookieStore = await cookies();
-	const token = cookieStore.get(COOKIE_NAME);
+	const token = cookieStore.get(ADMIN_COOKIE);
 	return token?.value;
 }
 
 // This function must be called inside a Next.js Server Action or Route Handler where cookies().set is available
 export async function clearAdminCookie() {
 	const cookieStore = await cookies();
-	cookieStore.set(COOKIE_NAME, '', { maxAge: 0, path: '/' });
+	cookieStore.set(ADMIN_COOKIE, '', { maxAge: 0, path: '/' });
 }

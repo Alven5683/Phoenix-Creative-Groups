@@ -1,225 +1,196 @@
-"use client";
-
+import type { Metadata } from "next";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
-import { motion } from "framer-motion";
-import type { PortfolioDetail } from "components/PortfolioHero";
+import { notFound } from "next/navigation";
+import { ChevronLeft } from "lucide-react";
+import CallToAction from "@/components/CallToAction";
+import Cover from "@/components/Cover";
+import Disclosure from "@/components/Disclosure";
+import EmptyState from "@/components/EmptyState";
+import ProjectCard from "@/components/ProjectCard";
 import SafeHtmlContent from "@/components/SafeHtmlContent";
+import { getProject } from "@/lib/content";
+import { monthAndYear, shareImage } from "@/lib/format";
 
-const fallbackHighlights = [
-  "High-performance, scalable architecture",
-  "Enterprise-grade security standards",
-  "SEO-first technical implementation",
-  "Cloud-native deployment strategy",
-];
+type PageProps = { params: Promise<{ id: string }> };
 
-export default function PortfolioDetailPage() {
-  const params = useParams();
-  const id = Array.isArray(params?.id) ? params.id[0] : params?.id;
+export const dynamic = "force-dynamic";
 
-  const [project, setProject] = useState<PortfolioDetail | null>(null);
-  const [loading, setLoading] = useState(true);
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const project = await getProject((await params).id);
+  if (!project.available || !project.data) return { title: "Project" };
+  const { title, description, image } = project.data;
+  return { title, description: description?.slice(0, 160), openGraph: { title, ...shareImage(image) } };
+}
 
-  useEffect(() => {
-    async function fetchProject() {
-      if (!id) return;
-      setLoading(true);
-      try {
-        const res = await fetch(`/api/public/portfolio/${id}`);
-        if (!res.ok) {
-          setProject(null);
-          return;
-        }
-        const data = await res.json();
-        setProject(data);
-      } catch {
-        setProject(null);
-      } finally {
-        setLoading(false);
-      }
-    }
+export default async function ProjectPage({ params }: PageProps) {
+  const result = await getProject((await params).id);
 
-    fetchProject();
-  }, [id]);
-
-  if (loading) {
-    return <div className="py-24 text-center text-slate-600">Loading project...</div>;
+  if (!result.available) {
+    return (
+      <div className="page py-20">
+        <EmptyState title="This project can’t be loaded right now" text="Try again in a minute.">
+          <Link href="/portfolio" className="btn btn-gray">
+            All projects
+          </Link>
+        </EmptyState>
+      </div>
+    );
   }
+  const project = result.data;
+  if (!project) notFound();
 
-  if (!project) {
-    return <div className="py-24 text-center text-slate-700">Project not found.</div>;
-  }
+  const dates = [project.startDate, project.endDate].flatMap((date) => (date ? monthAndYear(date) : [])).join(" to ");
+  const facts = [
+    { label: project.sample ? "Type" : "Industry", value: project.category },
+    { label: "A project like this", value: project.estimate },
+    { label: "Timeline", value: dates },
+    { label: "Led by", value: [project.author?.name, project.author?.role].filter(Boolean).join(", ") },
+  ].filter((fact) => fact.value);
 
-  const heroImage = project.image || project.images?.[0];
-  const gallery = [
-    ...(project.images?.slice(1) ?? []),
-    ...(project.gallery ?? []),
-  ];
+  const tags = (project.tags ?? []).filter(Boolean);
+
+  const story = [
+    { title: "The challenge", text: project.challenge },
+    { title: project.sample ? "Our approach" : "What we did", text: project.solution },
+  ].filter((part) => part.text);
+
+  const results = (project.results ?? []).filter((item) => item.stat);
+  const gallery = (project.gallery ?? []).filter((src) => src && src !== project.image);
+  const quotes = (project.testimonials ?? []).filter((item) => item.text);
+  const related = (project.relatedProjects ?? []).filter((item) => item.id && item.title);
+  const faqs = (project.faqs ?? []).flatMap(({ question, answer }) => (question && answer ? [{ question, answer }] : []));
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pb-20 pt-24 sm:px-6">
-      <section className="rounded-3xl border border-slate-200 bg-gradient-to-br from-white via-slate-50 to-sky-50 p-6 shadow-sm sm:p-10">
-        <div className="max-w-4xl">
-          <p className="inline-flex rounded-full border border-slate-300 bg-white/80 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-slate-600">
-            {project.category || "Case Study"}
-          </p>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl">
-            {project.title}
-          </h1>
-          {project.subtitle ? (
-            <p className="mt-4 text-lg text-slate-600">{project.subtitle}</p>
-          ) : null}
-          <div className="mt-5 flex flex-wrap gap-3 text-sm text-slate-600">
-            <span className="rounded-lg bg-white/80 px-3 py-1">Published: {project.startDate || "N/A"}</span>
-            <span className="rounded-lg bg-white/80 px-3 py-1">Industry: {project.category || "N/A"}</span>
-            <span className="rounded-lg bg-white/80 px-3 py-1">Tech: {project.tags?.join(", ") || "N/A"}</span>
+    <>
+      <article className="page pt-4 sm:pt-6">
+        <Link href="/portfolio" className="link inline-flex min-h-11 items-center gap-1 text-callout">
+          <ChevronLeft size={16} aria-hidden="true" />
+          All projects
+        </Link>
+        <header className="glass mt-2 p-3">
+          <div className="p-4 pb-9 sm:p-9 sm:pb-12">
+            <h1 className="max-w-[20ch] text-display">{project.title}</h1>
+            {project.description && <p className="mt-5 max-w-[40rem] text-lead text-label-2">{project.description}</p>}
+            {project.sample && (
+              <p className="glass mt-6 max-w-[40rem] p-4 text-callout">
+                <strong>This is a sample project.</strong> We designed it to show how we’d approach a job like this. The
+                business isn’t real.
+              </p>
+            )}
+            {project.projectUrl && (
+              <a href={project.projectUrl} target="_blank" rel="noopener noreferrer" className="btn btn-filled mt-7">
+                Visit the site
+              </a>
+            )}
           </div>
-        </div>
+          <Cover
+            src={project.image}
+            alt={`${project.title} preview`}
+            priority
+            className={`w-full rounded-lg ${project.sample ? "aspect-[16/10]" : "aspect-[16/9]"}`}
+          />
+        </header>
 
-        {heroImage ? (
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: "easeOut" }}
-            className="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white"
-          >
-            <img
-              src={heroImage}
-              alt={project.title}
-              className="h-[260px] w-full object-cover sm:h-[420px]"
-            />
-          </motion.div>
-        ) : null}
-      </section>
+        {(facts.length > 0 || tags.length > 0) && (
+          <dl className="glass mt-4 grid gap-x-6 gap-y-6 p-6 sm:grid-cols-2 sm:p-9 lg:grid-cols-[1fr_1fr_1fr_1.6fr]">
+            {facts.map(({ label, value }) => (
+              <div key={label}>
+                <dt className="meta">{label}</dt>
+                <dd className="mt-1.5 font-medium">{value}</dd>
+              </div>
+            ))}
+            {tags.length > 0 && (
+              <div>
+                <dt className="meta">{project.sample ? "Suggested tools" : "Built with"}</dt>
+                <dd className="mt-2 flex flex-wrap gap-1.5">
+                  {tags.map((tag) => (
+                    <span key={tag} className="chip">
+                      {tag}
+                    </span>
+                  ))}
+                </dd>
+              </div>
+            )}
+          </dl>
+        )}
 
-      {gallery.length > 0 ? (
-        <section className="mt-14">
-          <h2 className="text-3xl font-bold text-slate-900">Gallery</h2>
-          <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
-            {gallery.map((img, idx) => (
-              <img
-                key={`${img}-${idx}`}
-                src={img}
-                alt={`${project.title} gallery ${idx + 1}`}
-                className="h-64 w-full rounded-2xl border border-slate-200 object-cover"
-              />
+        {story.length > 0 && (
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            {story.map(({ title, text }) => (
+              <section key={title} className="glass p-6 sm:p-9">
+                <h2 className="text-title-2">{title}</h2>
+                <p className="mt-3 whitespace-pre-line text-label-2">{text}</p>
+              </section>
             ))}
           </div>
-        </section>
-      ) : null}
+        )}
 
-      <section className="mt-14 grid grid-cols-1 gap-10 md:grid-cols-2">
-        <div>
-          <h2 className="text-3xl font-bold text-slate-900">Overview</h2>
-          <p className="mt-4 text-base leading-relaxed text-slate-700">
-            {project.shortDescription || project.description}
-          </p>
-          {project.content ? (
-            <SafeHtmlContent html={project.content} className="prose prose-slate mt-5 max-w-none text-slate-700" />
-          ) : null}
+        {project.content &&
+          (project.sample ? (
+            // Written in the code, so it can be sent with the page for search engines to read.
+            <div className="article mx-auto mt-14 max-w-[44rem]" dangerouslySetInnerHTML={{ __html: project.content }} />
+          ) : (
+            <SafeHtmlContent html={project.content} className="article mx-auto mt-14 max-w-[44rem]" />
+          ))}
 
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            {project.projectUrl ? (
-              <a
-                href={project.projectUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex rounded-md bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700"
-              >
-                Visit Project
-              </a>
-            ) : null}
-            {project.featured ? (
-              <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
-                Featured Project
-              </span>
-            ) : null}
-          </div>
-        </div>
+        {results.length > 0 && (
+          <section className="mt-14">
+            <h2 className="text-title-1">Results</h2>
+            <dl className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {results.map(({ stat, description }) => (
+                <div key={`${stat}-${description}`} className="glass flex flex-col-reverse justify-end p-6">
+                  <dt className="mt-1 text-callout text-label-2">{description}</dt>
+                  <dd className="font-display text-title-2 font-bold!">{stat}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
 
-        <aside className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h3 className="text-2xl font-semibold text-slate-900">Key Highlights</h3>
-          <ul className="mt-5 space-y-3">
-            {(project.highlights?.map((h) => h.text) || fallbackHighlights).slice(0, 4).map((text, idx) => (
-              <li key={`${text}-${idx}`} className="flex items-start gap-3 text-slate-700">
-                <span className="mt-2 h-2 w-2 rounded-full bg-slate-900" />
-                <span>{text}</span>
+        {gallery.length > 0 && (
+          <ul className="mt-14 grid gap-4 md:grid-cols-2">
+            {gallery.map((src, index) => (
+              <li key={src} className={`glass p-3 ${gallery.length % 2 === 1 && index === 0 ? "md:col-span-2" : ""}`}>
+                <Cover src={src} alt={`${project.title}, image ${index + 1}`} className="aspect-[16/10] w-full rounded-lg" />
               </li>
             ))}
           </ul>
-        </aside>
-      </section>
+        )}
 
-      <section className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6">
-          <h3 className="text-2xl font-semibold text-slate-900">Challenge</h3>
-          <p className="mt-3 leading-relaxed text-slate-700">
-            {project.challenge || "The project required balancing speed, content scale, and search visibility within a competitive market."}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-6">
-          <h3 className="text-2xl font-semibold text-slate-900">Solution</h3>
-          <p className="mt-3 leading-relaxed text-slate-700">
-            {project.solution || "We delivered a structured architecture, performance-focused UX, and scalable content operations."}
-          </p>
-        </div>
-      </section>
+        {quotes.map(({ name, role, text }) => (
+          <figure key={text} className="glass mt-14 p-7 text-center sm:p-12">
+            <blockquote className="mx-auto max-w-3xl font-display text-title-2">&ldquo;{text}&rdquo;</blockquote>
+            <figcaption className="mt-5 text-label-2">{[name, role].filter(Boolean).join(", ")}</figcaption>
+          </figure>
+        ))}
 
-      {project.results && project.results.length > 0 ? (
-        <section className="mt-14 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
-          <h3 className="text-2xl font-semibold text-slate-900">Outcomes</h3>
-          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {project.results.slice(0, 4).map((result, idx) => (
-              <div key={`${result.stat}-${idx}`} className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center">
-                <div className="text-3xl font-bold text-slate-900">{result.stat}</div>
-                <div className="mt-2 text-sm text-slate-600">{result.description}</div>
-              </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
+        {faqs.length > 0 && (
+          <section className="mt-14">
+            <h2 className="mb-6 text-title-1">About this project</h2>
+            <Disclosure items={faqs} />
+          </section>
+        )}
 
-      {project.testimonials && project.testimonials.length > 0 ? (
-        <section className="mt-14 rounded-2xl border border-slate-200 bg-white p-8 text-center">
-          <p className="mx-auto max-w-3xl text-xl italic leading-relaxed text-slate-800">
-            "{project.testimonials[0].text}"
-          </p>
-          <p className="mt-4 text-sm font-semibold text-slate-600">
-            {project.testimonials[0].name}
-            {project.testimonials[0].role ? `, ${project.testimonials[0].role}` : ""}
-          </p>
-        </section>
-      ) : null}
+        {related.length > 0 && (
+          <section className="mt-14">
+            <h2 className="text-title-1">Related projects</h2>
+            <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {related.map((item) => (
+                <li key={item.id}>
+                  <ProjectCard
+                    project={{ _id: item.id!, title: item.title!, image: item.image, category: item.category, description: item.shortDescription }}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </article>
 
-      {project.faqs && project.faqs.length > 0 ? (
-        <section className="mt-14">
-          <h3 className="text-3xl font-bold text-slate-900">FAQs</h3>
-          <div className="mt-6 space-y-4">
-            {project.faqs.map((faq, idx) => (
-              <details key={`${faq.question}-${idx}`} className="rounded-xl border border-slate-200 bg-white p-5">
-                <summary className="cursor-pointer list-none text-base font-semibold text-slate-900">
-                  {faq.question}
-                </summary>
-                <p className="mt-3 text-slate-700">{faq.answer}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      <section className="mt-16 rounded-2xl bg-gradient-to-r from-blue-600 to-violet-600 p-8 text-center text-white sm:p-10">
-        <h3 className="text-3xl font-bold">Ready to build your next case study?</h3>
-        <p className="mx-auto mt-3 max-w-2xl text-white/90">
-          Let us turn your vision into a measurable digital product with clear strategy, design, and execution.
-        </p>
-        <Link
-          href="/contact"
-          className="mt-6 inline-flex rounded-md bg-white px-6 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-100"
-        >
-          Start a project
-        </Link>
-      </section>
-    </div>
+      <CallToAction
+        title={project.sample ? "Want something like this?" : "Want results like these?"}
+        text="Tell us what you’re working on and we’ll suggest how to approach it."
+      />
+    </>
   );
 }

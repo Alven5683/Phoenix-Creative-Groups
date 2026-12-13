@@ -1,24 +1,18 @@
-import { NextRequest, NextResponse } from 'next/server';
-import Category from '@/models/Category';
-import { dbConnect } from '@/lib/db';
-import { requireAdmin } from '@/lib/adminAuth';
+import { NextResponse } from "next/server";
+import { adminRoute, found } from "@/lib/api";
+import Category from "@/models/Category";
 
-// DELETE /api/admin/categories/[name]
-export async function DELETE(request: NextRequest, context: { params: Promise<{ name: string }> }) {
-  const unauthorized = await requireAdmin();
-  if (unauthorized) return unauthorized;
-  await dbConnect();
-  const { name } = await context.params;
-  if (!name) {
-    return NextResponse.json({ error: 'Category name is required' }, { status: 400 });
-  }
+function decode(value: string) {
   try {
-    const deleted = await Category.findOneAndDelete({ name });
-    if (!deleted) {
-      return NextResponse.json({ error: 'Category not found' }, { status: 404 });
-    }
-    return NextResponse.json({ message: 'Category deleted successfully' });
-  } catch (error) {
-    return NextResponse.json({ error: 'Failed to delete category' }, { status: 500 });
+    return decodeURIComponent(value);
+  } catch {
+    return value; // A literal "%" in the name, already decoded by Next.
   }
 }
+
+export const DELETE = adminRoute(async (_request: Request, context: { params: Promise<{ name: string }> }) => {
+  const { name } = await context.params;
+  const category = await Category.findOneAndDelete({ name: { $in: [name, decode(name)] } });
+  found(category, "Category");
+  return NextResponse.json({ success: true });
+});

@@ -1,45 +1,37 @@
-
 import type { Metadata } from "next";
-import { Orbitron, Inter } from "next/font/google";
+import { DM_Mono, Inter, Outfit } from "next/font/google";
+import Footer from "@/components/Footer";
+import Navbar from "@/components/Navbar";
+import SiteChrome from "@/components/SiteChrome";
+import ThemeScript from "@/components/ThemeScript";
 import "./globals.css";
-import Navbar from "../components/Navbar";
-import Footer from "../components/Footer";
 
-const orbitron = Orbitron({
-  variable: "--font-display",
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  display: "swap",
-});
-const inter = Inter({
-  variable: "--font-sans",
-  subsets: ["latin"],
-  display: "swap",
-});
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
+const outfit = Outfit({ variable: "--font-outfit", subsets: ["latin"], display: "swap" });
+const dmMono = DM_Mono({ variable: "--font-dm-mono", subsets: ["latin"], weight: ["400", "500"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Phoenix Creative Group",
-  description: "Premium digital agency for web, mobile, and branding.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL || "https://phoenixcreativegroup.vercel.app"),
+  title: {
+    default: "Phoenix Creative Group",
+    template: "%s | Phoenix Creative Group",
+  },
+  description: "Brand strategy, web design, development, and growth for teams that want a better digital presence.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className="dark">
-      <body
-        className={`min-h-screen min-w-full w-full antialiased bg-background bg-hero-gradient text-white ${orbitron.variable} ${inter.variable} font-sans`}
-        style={{ WebkitFontSmoothing: "antialiased" }}
-      >
-        <Navbar />
-        <main className="min-h-[80vh] flex flex-col w-full">
-          <div className="mx-auto w-full max-w-[1400px] flex-1 flex flex-col px-4 sm:px-6 lg:px-8">
-            {children}
-          </div>
-        </main>
-        <Footer />
+    <html
+      lang="en"
+      data-theme="dark"
+      className={`${inter.variable} ${outfit.variable} ${dmMono.variable}`}
+      suppressHydrationWarning
+    >
+      <body className="min-h-dvh font-sans">
+        <ThemeScript />
+        <SiteChrome header={<Navbar />} footer={<Footer />}>
+          {children}
+        </SiteChrome>
       </body>
     </html>
   );

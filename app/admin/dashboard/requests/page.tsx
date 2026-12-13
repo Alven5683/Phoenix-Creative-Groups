@@ -1,117 +1,71 @@
-// Admin: Website Proposal Requests Receiver
-// Shows a list of website cost calculator requests submitted by users.
-// This is a placeholder. Integrate with your backend or database as needed.
+"use client";
 
-'use client';
+import { ChevronDown } from "lucide-react";
+import { AdminHeader, Detail, LoadedList } from "@/components/admin/ui";
+import { useResource } from "@/components/admin/useResource";
+import { dateTime } from "@/lib/format";
 
-import React, { useEffect, useState } from 'react';
-import toast from 'react-hot-toast';
-import AdminSidebar from '@/components/AdminSidebar';
-import AdminTopbar from '@/components/AdminTopbar';
-
-interface ProposalRequest {
-  id: string;
+type Proposal = {
+  _id: string;
   name: string;
   email: string;
   phone?: string;
-  message: string;
+  message?: string;
   type: string;
   pages: string;
   design: string;
-  features: string[];
+  features?: string[];
   total: number;
   createdAt: string;
-}
+};
 
-export default function AdminRequestsPage() {
-  const [requests, setRequests] = useState<ProposalRequest[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    async function fetchRequests() {
-      setLoading(true);
-      try {
-        const res = await fetch('/api/admin/requests');
-        if (!res.ok) throw new Error('Failed to fetch');
-        const data = await res.json();
-        setRequests(
-          (Array.isArray(data) ? data : []).map((r: any) => ({
-            id: r.id || r._id || '',
-            name: r.name || '',
-            email: r.email || '',
-            phone: r.phone || '',
-            message: r.message || '',
-            type: r.type || '',
-            pages: r.pages || '',
-            design: r.design || '',
-            features: Array.isArray(r.features) ? r.features : [],
-            total: typeof r.total === 'number' ? r.total : 0,
-            createdAt: r.createdAt || '',
-          }))
-        );
-      } catch (err) {
-        setRequests([]);
-        toast.error('Failed to load requests.');
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchRequests();
-  }, []);
+export default function ProposalRequestsPage() {
+  const proposals = useResource<Proposal[]>("/api/admin/requests");
 
   return (
-    <div className="min-h-screen flex bg-gray-50">
-      <AdminSidebar />
-      <div className="flex-1 flex flex-col h-screen">
-        <AdminTopbar />
-        <div className="flex-1 overflow-y-auto p-8">
-          <h1 className="text-2xl font-bold mb-6 text-gray-900">Website Proposal Requests</h1>
-          {loading ? (
-            <div className="text-gray-500">Loading...</div>
-          ) : requests.length === 0 ? (
-            <div className="text-gray-400">No requests yet.</div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="min-w-full bg-white rounded-xl shadow-md">
-                <thead>
-                  <tr className="bg-gray-100 text-gray-700 text-left">
-                    <th className="py-3 px-4">Name</th>
-                    <th className="py-3 px-4">Email</th>
-                    <th className="py-3 px-4">Mobile/WhatsApp</th>
-                    <th className="py-3 px-4">Type</th>
-                    <th className="py-3 px-4">Pages</th>
-                    <th className="py-3 px-4">Design</th>
-                    <th className="py-3 px-4">Features</th>
-                    <th className="py-3 px-4">Total</th>
-                    <th className="py-3 px-4">Submitted</th>
-                    <th className="py-3 px-4">Message</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {requests.map((req) => (
-                    <tr key={req.id} className="border-b last:border-none hover:bg-gray-50 transition">
-                      <td className="py-2 px-4 font-medium">{req.name}</td>
-                      <td className="py-2 px-4 text-blue-700">{req.email}</td>
-                      <td className="py-2 px-4">{req.phone || <span className="text-gray-400">—</span>}</td>
-                      <td className="py-2 px-4">{req.type}</td>
-                      <td className="py-2 px-4">{req.pages}</td>
-                      <td className="py-2 px-4">{req.design}</td>
-                      <td className="py-2 px-4">
-                        <ul className="list-disc list-inside text-xs text-gray-700">
-                          {req.features.map((f, i) => <li key={i}>{f}</li>)}
-                        </ul>
-                      </td>
-                      <td className="py-2 px-4 font-semibold">${req.total.toLocaleString()}</td>
-                      <td className="py-2 px-4 text-xs text-gray-500">{new Date(req.createdAt).toLocaleString()}</td>
-                      <td className="py-2 px-4 text-gray-600 max-w-xs truncate" title={req.message}>{req.message}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+    <>
+      <AdminHeader title="Proposal requests" text="Sent from the cost calculator." />
+      <LoadedList
+        resource={proposals}
+        empty={{ title: "No requests yet", text: "When someone asks for a proposal in the cost calculator, it appears here." }}
+      >
+        {(items) => (
+          <ul className="group-list">
+            {items.map((item) => (
+              <li key={item._id}>
+                <details className="disclosure">
+                  <summary className="px-5 py-3.5 hover:bg-fill">
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium">{item.name}</span>
+                      <span className="block truncate text-callout text-label-2">
+                        {item.type}, {item.pages}
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-medium tabular-nums">${item.total.toLocaleString("en-US")}</span>
+                    <ChevronDown size={18} aria-hidden="true" className="text-control" />
+                  </summary>
+                  <div className="px-5 pb-6 pt-2">
+                    <dl className="space-y-2.5 text-callout">
+                      <Detail label="Email">{item.email}</Detail>
+                      <Detail label="Phone">{item.phone}</Detail>
+                      <Detail label="Design">{item.design}</Detail>
+                      <Detail label="Features">{item.features?.join(", ")}</Detail>
+                      <Detail label="Received">{dateTime(item.createdAt)}</Detail>
+                      <Detail label="Message">{item.message}</Detail>
+                    </dl>
+                    <a
+                      href={`mailto:${item.email}?subject=${encodeURIComponent(`Your ${item.type.toLowerCase()} proposal`)}`}
+                      className="btn btn-filled btn-small mt-5"
+                    >
+                      Reply by email
+                    </a>
+                  </div>
+                </details>
+              </li>
+            ))}
+          </ul>
+        )}
+      </LoadedList>
+    </>
   );
 }

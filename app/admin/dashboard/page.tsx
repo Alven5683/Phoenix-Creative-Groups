@@ -1,139 +1,109 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import AdminSidebar from "@/components/AdminSidebar";
 import Link from "next/link";
-import { FaFileAlt, FaFileSignature, FaFolderOpen, FaUsers, FaBriefcase } from "react-icons/fa";
+import { ChevronRight } from "lucide-react";
+import { AdminHeader, LoadError, Loading } from "@/components/admin/ui";
+import { useResource } from "@/components/admin/useResource";
+import { dateTime } from "@/lib/format";
+import type { BlogPostSummary, ProjectSummary } from "@/lib/types";
 
-import DeviceTypeChart from "@/components/DeviceTypeChart";
-import TestimonialsAdmin from "./TestimonialsAdmin";
+type Message = { _id: string; name: string; subject?: string; message: string; createdAt: string };
+type Proposal = { _id: string; name: string; type: string; total: number; createdAt: string };
+type Testimonial = { id: string; approved?: boolean; rejected?: boolean };
 
+export default function DashboardPage() {
+  const messages = useResource<{ requests: Message[] }>("/api/contact");
+  const proposals = useResource<Proposal[]>("/api/admin/requests");
+  const testimonials = useResource<Testimonial[]>("/api/testimonials/all");
+  const posts = useResource<BlogPostSummary[]>("/api/admin/blog");
+  const projects = useResource<ProjectSummary[]>("/api/admin/portfolio");
 
+  const all = [messages, proposals, testimonials, posts, projects];
+  const error = all.find((resource) => resource.error)?.error;
+  const header = <AdminHeader title="Dashboard" />;
 
-export default function AdminDashboardPage() {
-	const [stats, setStats] = useState({
-		services: 0,
-		publishedPosts: 0,
-		categories: 0,
-		authors: 0,
-		portfolio: 0,
-	});
-	const [loading, setLoading] = useState(true);
+  if (error) {
+    return (
+      <>
+        {header}
+        <LoadError message={error} onRetry={() => all.forEach((resource) => resource.reload())} />
+      </>
+    );
+  }
+  if (!messages.data || !proposals.data || !testimonials.data || !posts.data || !projects.data) {
+    return (
+      <>
+        {header}
+        <Loading />
+      </>
+    );
+  }
 
-	useEffect(() => {
-		fetchStats();
-	}, []);
+  const pending = testimonials.data.filter((item) => !item.approved && !item.rejected).length;
+  const figures = [
+    { label: "Messages", value: messages.data.requests.length, href: "/admin/requests/contact" },
+    { label: "Proposal requests", value: proposals.data.length, href: "/admin/dashboard/requests" },
+    { label: "Testimonials to review", value: pending, href: "/admin/testimonials" },
+    { label: "Blog posts", value: posts.data.length, href: "/admin/blog" },
+    { label: "Projects", value: projects.data.length, href: "/admin/portfolio" },
+  ];
 
-	async function fetchStats() {
-		setLoading(true);
-		try {
-			const [servicesRes, postsRes, categoriesRes, authorsRes, portfolioRes] = await Promise.all([
-				fetch("/api/admin/services"),
-				fetch("/api/admin/blog"),
-				fetch("/api/admin/categories"),
-				fetch("/api/admin/authors"),
-				fetch("/api/admin/portfolio"),
-			]);
-			const services = await servicesRes.json();
-			const posts = await postsRes.json();
-			const categories = await categoriesRes.json();
-			const authors = await authorsRes.json();
-			const portfolio = await portfolioRes.json();
-			setStats({
-				services: services.length,
-				publishedPosts: posts.filter((p: any) => (p.status ?? "published") === "published").length,
-				categories: categories.length,
-				authors: authors.length,
-				portfolio: portfolio.length,
-			});
-		} catch {
-			setStats({ services: 0, publishedPosts: 0, categories: 0, authors: 0, portfolio: 0 });
-		} finally {
-			setLoading(false);
-		}
-	}
+  const recent = [
+    ...messages.data.requests.map((item) => ({
+      id: item._id,
+      name: item.name,
+      detail: item.subject || item.message,
+      createdAt: item.createdAt,
+      href: "/admin/requests/contact",
+    })),
+    ...proposals.data.map((item) => ({
+      id: item._id,
+      name: item.name,
+      detail: `${item.type}, $${item.total.toLocaleString("en-US")}`,
+      createdAt: item.createdAt,
+      href: "/admin/dashboard/requests",
+    })),
+  ]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 6);
 
-	return (
-		<div className="min-h-screen flex flex-col md:flex-row bg-gray-50">
-			<AdminSidebar />
-			<div className="flex-1 flex flex-col h-full mt-4 md:mt-10">
-						<div className="flex-1 overflow-y-auto px-2 sm:px-4 md:px-8 py-4 md:py-8">
-					<div className="flex flex-col md:flex-row md:items-center md:justify-between mb-6 md:mb-8 gap-3 md:gap-4">
-						<div>
-							<h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-1">Dashboard</h1>
-							<div className="text-gray-500 text-base md:text-lg">Welcome back, Alven Smith!</div>
-						</div>
-						<button className="px-4 md:px-5 py-2 rounded-xl bg-linear-to-r from-primary to-secondary text-white font-semibold shadow hover:from-secondary hover:to-primary transition-colors focus:outline-none focus:ring-2 focus:ring-blue-400">Settings</button>
-					</div>
-					{loading ? (
-						<div className="mb-8 flex items-center justify-center min-h-30">
-							<span className="text-gray-400 animate-pulse">Loading stats...</span>
-						</div>
-					) : (
-						<>
-							<div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-4 md:gap-6 mb-6 md:mb-8">
-								<StatCard label="Services" value={stats.services} icon={<FaFileAlt className="w-7 h-7 md:w-8 md:h-8" />} accent="from-blue-400 to-blue-600" />
-								<StatCard label="Published Posts" value={stats.publishedPosts} icon={<FaFileSignature className="w-7 h-7 md:w-8 md:h-8" />} accent="from-purple-400 to-purple-600" />
-								<StatCard label="Categories" value={stats.categories} icon={<FaFolderOpen className="w-7 h-7 md:w-8 md:h-8" />} accent="from-green-400 to-green-600" />
-								<StatCard label="Authors" value={stats.authors} icon={<FaUsers className="w-7 h-7 md:w-8 md:h-8" />} accent="from-pink-400 to-pink-600" />
-								<StatCard label="Portfolio" value={stats.portfolio} icon={<FaBriefcase className="w-7 h-7 md:w-8 md:h-8" />} accent="from-orange-400 to-orange-600" />
-							</div>
-							<div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-6 mb-6 md:mb-8">
-								<DeviceTypeChart />
-								<div className="bg-white rounded-2xl shadow-lg p-4 md:p-6 flex flex-col justify-between">
-									<h3 className="text-base md:text-lg font-semibold mb-2 text-gray-900">Active Users</h3>
-									<div className="flex items-center gap-3 md:gap-4">
-										<span className="text-3xl md:text-4xl font-bold text-primary">42.5K</span>
-										<span className="text-lg text-gray-500">78%</span>
-									</div>
-									<div className="text-gray-400 mt-2">24K users increased from last month</div>
-								</div>
-								<div className="bg-white rounded-2xl shadow-lg p-4 md:p-6 flex flex-col justify-between">
-									<h3 className="text-base md:text-lg font-semibold mb-2 text-gray-900">Total Users</h3>
-									<div className="flex items-center gap-3 md:gap-4">
-										<span className="text-3xl md:text-4xl font-bold text-secondary">97.4K</span>
-										<span className="text-green-500 text-lg">+12.5%</span>
-									</div>
-									<div className="text-gray-400 mt-2">from last month</div>
-								</div>
-							</div>
-							<div className="bg-white rounded-2xl shadow-lg p-4 md:p-6 mb-6 md:mb-8">
-								<h2 className="text-base md:text-lg font-semibold mb-3 md:mb-4 text-gray-800">Quick Actions</h2>
-								<div className="flex flex-wrap gap-4 md:gap-6">
-									<Link href="/admin/blog" className="flex items-center gap-2 text-blue-600 font-medium hover:underline">
-										<span>📄</span> <span className="hidden xs:inline">Create Post</span>
-									</Link>
-									<Link href="/admin/blog" className="flex items-center gap-2 text-gray-700 font-medium hover:underline">
-										<span>📄</span> <span className="hidden xs:inline">Manage Posts</span>
-									</Link>
-									<Link href="/admin/blog" className="flex items-center gap-2 text-purple-600 font-medium hover:underline">
-										<span>📁</span> <span className="hidden xs:inline">Manage Categories</span>
-									</Link>
-									<Link href="/admin/blog" className="flex items-center gap-2 text-pink-600 font-medium hover:underline">
-										<span>🏷️</span> <span className="hidden xs:inline">Manage Tags</span>
-									</Link>
-									<a href="https://news.yoursite.com" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-orange-600 font-medium hover:underline">
-										<span>📰</span> <span className="hidden xs:inline">External News</span>
-									</a>
-								</div>
-							</div>
-						</>
-					)}
-				</div>
+  return (
+    <>
+      {header}
+      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        {figures.map(({ label, value, href }) => (
+          <li key={label}>
+            <Link href={href} className="flex h-full flex-col justify-between glass p-5 transition-colors hover:bg-fill">
+              <span className="text-callout text-label-2">{label}</span>
+              <span className="mt-3 text-title-1 tabular-nums">{value}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
 
-			{/* ...existing dashboard content... */}
-			{/* <TestimonialsAdmin /> */}
-		</div>
-	</div>
+      <section aria-labelledby="recent-title" className="mt-10">
+        <h2 id="recent-title" className="text-title-3">
+          Latest from visitors
+        </h2>
+        {recent.length === 0 ? (
+          <p className="mt-2 text-label-2">Messages and proposal requests will show up here.</p>
+        ) : (
+          <ul className="group-list mt-4">
+            {recent.map((item) => (
+              <li key={item.id}>
+                <Link href={item.href} className="flex items-center gap-4 px-5 py-3.5 hover:bg-fill">
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">{item.name}</span>
+                    <span className="block truncate text-callout text-label-2">{item.detail}</span>
+                  </span>
+                  <span className="hidden shrink-0 text-callout text-label-2 sm:block">{dateTime(item.createdAt)}</span>
+                  <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-control" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
   );
-}
-
-function StatCard({ label, value, icon, accent }: { label: string; value: number; icon: React.ReactNode; accent: string }) {
-	return (
-		<div className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 flex flex-col items-center text-center p-6 border border-gray-100">
-			<div className={`mb-3 bg-linear-to-r ${accent} p-3 rounded-full text-white flex items-center justify-center`}>{icon}</div>
-			<div className="text-3xl font-extrabold text-gray-900">{value}</div>
-			<div className="text-gray-500 mt-1 font-medium">{label}</div>
-		</div>
-	);
 }

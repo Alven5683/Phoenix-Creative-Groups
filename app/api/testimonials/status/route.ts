@@ -1,19 +1,18 @@
-import { NextResponse } from 'next/server';
-import { dbConnect } from '@/lib/db';
-import Testimonial from '@/models/Testimonial';
-import { requireAdmin } from '@/lib/adminAuth';
+import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
+import { ApiError, adminRoute, found, objectId, readJson } from "@/lib/api";
+import Testimonial from "@/models/Testimonial";
 
-export async function POST(req: Request) {
-  const unauthorized = await requireAdmin();
-  if (unauthorized) return unauthorized;
-  const { id, status } = await req.json();
-  if (!id || !['approved', 'rejected'].includes(status)) {
-    return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
+export const POST = adminRoute(async (request: Request) => {
+  const { id, status } = await readJson(request);
+  if (status !== "approved" && status !== "rejected") {
+    throw new ApiError(400, "Status must be approved or rejected.");
   }
-  await dbConnect();
-  const update: any = { approved: false, rejected: false };
-  if (status === 'approved') update.approved = true;
-  if (status === 'rejected') update.rejected = true;
-  const result = await Testimonial.findByIdAndUpdate(id, update, { new: true });
-  return NextResponse.json(result);
-}
+  const testimonial = await Testimonial.findByIdAndUpdate(
+    objectId(id, "Testimonial ID"),
+    { $set: { approved: status === "approved", rejected: status === "rejected" } },
+    { returnDocument: "after" },
+  );
+  revalidatePath("/");
+  return NextResponse.json(found(testimonial, "Testimonial"));
+});

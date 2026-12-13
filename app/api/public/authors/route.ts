@@ -1,14 +1,9 @@
 import { NextResponse } from "next/server";
-import { dbConnect } from "@/lib/db";
+import { publicRoute } from "@/lib/api";
+import { serializeAuthor } from "@/lib/authors";
 import Author from "@/models/Author";
 
-export async function GET() {
-  await dbConnect();
-  const authors = await Author.find({});
-  const mapped = authors.map((author: any) => ({
-    ...author.toObject(),
-    facebook: author.social?.facebook || "",
-    linkedin: author.social?.linkedin || "",
-  }));
-  return NextResponse.json(mapped);
-}
+export const GET = publicRoute(async () => {
+  const authors = await Author.find({}).lean();
+  return NextResponse.json(authors.map(serializeAuthor));
+});

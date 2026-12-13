@@ -1,81 +1,59 @@
 "use client";
-import { useEffect, useState } from "react";
-import AdminSidebar from "@/components/AdminSidebar";
 
-type ContactRequest = {
-  _id: string;
-  name: string;
-  email: string;
-  subject?: string;
-  message: string;
-  createdAt: string;
-};
+import { ChevronDown } from "lucide-react";
+import { AdminHeader, Detail, LoadError, LoadedList } from "@/components/admin/ui";
+import { useResource } from "@/components/admin/useResource";
+import { dateTime } from "@/lib/format";
 
-export default function AdminContactRequestsPage() {
-  const [requests, setRequests] = useState<ContactRequest[]>([]);
-  const [loading, setLoading] = useState(true);
+type Message = { _id: string; name: string; email: string; subject?: string; message: string; createdAt: string };
 
-  useEffect(() => {
-    fetchRequests();
-  }, []);
-
-  async function fetchRequests() {
-    setLoading(true);
-    try {
-      const res = await fetch("/api/contact");
-      if (res.ok) {
-        const data = await res.json();
-        setRequests(data.requests || []);
-      } else {
-        setRequests([]);
-      }
-    } catch {
-      setRequests([]);
-    } finally {
-      setLoading(false);
-    }
-  }
+export default function MessagesPage() {
+  const resource = useResource<{ requests: Message[] }>("/api/contact");
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-gray-50">
-      <AdminSidebar />
-      <div className="flex-1 flex flex-col h-full mt-4 md:mt-10">
-        <div className="flex-1 overflow-y-auto px-2 sm:px-4 md:px-8 py-4 md:py-8">
-          <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-6">Contact Us Requests</h1>
-          <div className="bg-white rounded-3xl shadow-2xl p-4 md:p-8">
-            {loading ? (
-              <div className="flex items-center justify-center min-h-30 text-gray-400 animate-pulse">Loading requests...</div>
-            ) : requests.length === 0 ? (
-              <div className="text-center py-8 text-gray-500">No contact requests found.</div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="min-w-full bg-white rounded-2xl overflow-hidden shadow border-separate border-spacing-0">
-                  <thead>
-                    <tr className="bg-[#2d2e83]">
-                      <th className="px-6 py-4 text-lg font-bold text-left text-[#fffbe7]">Name</th>
-                      <th className="px-6 py-4 text-lg font-bold text-left text-[#fffbe7]">Email</th>
-                      <th className="px-6 py-4 text-lg font-bold text-left text-[#fffbe7]">Subject</th>
-                      <th className="px-6 py-4 text-lg font-bold text-left text-[#fffbe7]">Message</th>
-                      <th className="px-6 py-4 text-lg font-bold text-left text-[#fffbe7]">Date</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {requests.map((req, idx) => (
-                      <tr key={req._id} className={idx % 2 === 0 ? "bg-gray-50" : "bg-white"}>
-                        <td className="px-6 py-4 font-semibold text-gray-900 whitespace-pre-line">{req.name}</td>
-                        <td className="px-6 py-4 text-gray-700">{req.email}</td>
-                        <td className="px-6 py-4 text-gray-700">{req.subject || '-'}</td>
-                        <td className="px-6 py-4 text-gray-700 max-w-xs truncate" title={req.message}>{req.message}</td>
-                        <td className="px-6 py-4 text-gray-500">{new Date(req.createdAt).toLocaleString()}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
+    <>
+      <AdminHeader title="Messages" text="Sent from the contact page." />
+      {resource.error ? (
+        <LoadError message={resource.error} onRetry={resource.reload} />
+      ) : (
+        <LoadedList
+          resource={{ data: resource.data?.requests, reload: resource.reload, update: () => {} }}
+          empty={{ title: "No messages yet", text: "When someone uses the contact form, their message appears here." }}
+        >
+          {(messages) => (
+            <ul className="group-list">
+              {messages.map((item) => (
+                <li key={item._id}>
+                  <details className="disclosure">
+                    <summary className="px-5 py-3.5 hover:bg-fill">
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-medium">{item.name}</span>
+                        <span className="block truncate text-callout text-label-2">{item.subject || item.message}</span>
+                      </span>
+                      <span className="hidden shrink-0 text-callout text-label-2 sm:block">{dateTime(item.createdAt)}</span>
+                      <ChevronDown size={18} aria-hidden="true" className="text-control" />
+                    </summary>
+                    <div className="px-5 pb-6 pt-2">
+                      <dl className="space-y-2.5 text-callout">
+                        <Detail label="Email">{item.email}</Detail>
+                        <Detail label="Subject">{item.subject}</Detail>
+                        <Detail label="Received">{dateTime(item.createdAt)}</Detail>
+                        <Detail label="Message">{item.message}</Detail>
+                      </dl>
+                      <a
+                        href={`mailto:${item.email}?subject=${encodeURIComponent(`Re: ${item.subject || "Your message to Phoenix"}`)}`}
+                        className="btn btn-filled btn-small mt-5"
+                      >
+                        Reply by email
+                      </a>
+                    </div>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          )}
+        </LoadedList>
+      )}
+    </>
   );
 }

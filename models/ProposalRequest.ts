@@ -4,7 +4,7 @@ export interface IProposalRequest extends Document {
   name: string;
   email: string;
   phone?: string;
-  message: string;
+  message?: string;
   type: string;
   pages: string;
   design: string;
@@ -17,7 +17,7 @@ const ProposalRequestSchema = new Schema<IProposalRequest>({
   name: { type: String, required: true },
   email: { type: String, required: true },
   phone: { type: String },
-  message: { type: String, required: true },
+  message: { type: String, default: "" },
   type: { type: String, required: true },
   pages: { type: String, required: true },
   design: { type: String, required: true },

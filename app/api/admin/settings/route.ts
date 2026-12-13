@@ -1,37 +1,27 @@
-import { NextRequest, NextResponse } from "next/server";
-import { dbConnect } from "@/lib/db";
+import { NextResponse } from "next/server";
+import { adminRoute, readJson, text } from "@/lib/api";
 import Setting from "@/models/Setting";
-import { requireAdmin } from "@/lib/adminAuth";
 
-export async function GET() {
-  const unauthorized = await requireAdmin();
-  if (unauthorized) return unauthorized;
+const EMPTY = { siteTitle: "", contactEmail: "", socialLinks: [], footerContent: "" };
 
-  await dbConnect();
-  const settings = await Setting.findOne({});
-  return NextResponse.json(settings || {
-    siteTitle: "",
-    contactEmail: "",
-    socialLinks: [],
-    footerContent: "",
-  });
-}
+export const GET = adminRoute(async () => {
+  return NextResponse.json((await Setting.findOne({}).lean()) ?? EMPTY);
+});
 
-export async function POST(req: NextRequest) {
-  const unauthorized = await requireAdmin();
-  if (unauthorized) return unauthorized;
-
-  await dbConnect();
-  const data = await req.json();
-  const updated = await Setting.findOneAndUpdate(
+export const POST = adminRoute(async (request: Request) => {
+  const body = await readJson(request);
+  const links = Array.isArray(body.socialLinks) ? body.socialLinks : [];
+  const settings = await Setting.findOneAndUpdate(
     {},
     {
-      siteTitle: data.siteTitle || "",
-      contactEmail: data.contactEmail || "",
-      socialLinks: Array.isArray(data.socialLinks) ? data.socialLinks : [],
-      footerContent: data.footerContent || "",
+      $set: {
+        siteTitle: text(body, "siteTitle", { label: "Site title", max: 200 }),
+        contactEmail: text(body, "contactEmail", { label: "Contact email", max: 254 }),
+        socialLinks: links.filter((link): link is string => typeof link === "string" && link.trim() !== ""),
+        footerContent: text(body, "footerContent", { label: "Footer text", max: 2000 }),
+      },
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
   );
-  return NextResponse.json(updated);
-}
+  return NextResponse.json(settings);
+});
