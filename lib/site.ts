@@ -1,5 +1,7 @@
 export const site = {
   name: "Phoenix Creative Group",
+  /** Where the site lives, for link previews and the sitemap. */
+  url: (process.env.NEXT_PUBLIC_BASE_URL || "https://phoenix-creative-group-llc.vercel.app").replace(/\/+$/, ""),
   email: "phoenixtechgroup1998@gmail.com",
   whatsapp: "https://wa.me/9327230398?text=Hello",
   address: "215 Sundrop Ct, Eureka, MO 63025, United States",

@@ -4,6 +4,7 @@ import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import SiteChrome from "@/components/SiteChrome";
 import ThemeScript from "@/components/ThemeScript";
+import { site } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
@@ -11,7 +12,7 @@ const outfit = Outfit({ variable: "--font-outfit", subsets: ["latin"], display: 
 const dmMono = DM_Mono({ variable: "--font-dm-mono", subsets: ["latin"], weight: ["400", "500"], display: "swap" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL || "https://phoenixcreativegroup.vercel.app"),
+  metadataBase: new URL(site.url),
   title: {
     default: "Phoenix Creative Group",
     template: "%s | Phoenix Creative Group",
