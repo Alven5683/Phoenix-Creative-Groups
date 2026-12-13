@@ -1,9 +1,5 @@
 import { NextResponse } from "next/server";
-import { dbConnect } from "@/lib/db";
+import { publicRoute } from "@/lib/api";
 import Portfolio from "@/models/Portfolio";
 
-export async function GET() {
-  await dbConnect();
-  const projects = await Portfolio.find({}).sort({ createdAt: -1 });
-  return NextResponse.json(projects);
-}
+export const GET = publicRoute(async () => NextResponse.json(await Portfolio.find({}).sort({ createdAt: -1 })));

@@ -1,14 +1,11 @@
-import { NextResponse } from 'next/server';
-import { Testimonial } from '@/lib/testimonials';
-import { dbConnect } from '@/lib/db';
-import { requireAdmin } from '@/lib/adminAuth';
+import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
+import { adminRoute, found, objectId, readJson } from "@/lib/api";
+import Testimonial from "@/models/Testimonial";
 
-export async function POST(req: Request) {
-  const unauthorized = await requireAdmin();
-  if (unauthorized) return unauthorized;
-  const { id } = await req.json();
-  if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 });
-  await dbConnect();
-  await Testimonial.findByIdAndDelete(id);
+export const POST = adminRoute(async (request: Request) => {
+  const { id } = await readJson(request);
+  found(await Testimonial.findByIdAndDelete(objectId(id, "Testimonial ID")), "Testimonial");
+  revalidatePath("/");
   return NextResponse.json({ success: true });
-}
+});

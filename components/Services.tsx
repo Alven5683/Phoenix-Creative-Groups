@@ -1,96 +1,68 @@
-"use client";
-import { motion } from 'framer-motion';
-import React from 'react';
-import { Brain, Code2, Settings2, Search, Server, Globe2 } from 'lucide-react';
+import { Brain, CodeXml, Globe, Search, Server, Settings2 } from "lucide-react";
+import Carousel from "@/components/Carousel";
+import { FeatureList } from "@/components/Features";
+import ServiceTile from "@/components/ServiceTile";
+import { staticServices } from "@/lib/staticServices";
 
-type Service = {
-  icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
-  title: string;
-  description: string;
-};
-
-const services: Service[] = [
+const more = [
   {
     icon: Brain,
-    title: 'AI Content Creation',
-    description: 'Generate SEO-friendly articles, product descriptions, and landing pages in seconds.'
+    title: "AI content creation",
+    text: "SEO-friendly articles, product descriptions, and landing pages.",
   },
   {
-    icon: Code2,
-    title: 'Modern Web Development',
-    description: 'We build blazing-fast websites using Next.js, Tailwind CSS, and headless CMS technologies.'
+    icon: CodeXml,
+    title: "Modern web development",
+    text: "Fast websites using Next.js, Tailwind CSS, and headless CMS technologies.",
   },
   {
     icon: Search,
-    title: 'Advanced SEO Automation',
-    description: 'On-page audits, backlink tracking, keyword clustering — all automated with real-time data.'
+    title: "Advanced SEO automation",
+    text: "On-page audits, backlink tracking, and keyword clustering, automated with real-time data.",
   },
   {
     icon: Server,
-    title: 'Scalable Hosting & Deployment',
-    description: 'Deployed on Vercel, Cloudflare, or GCP for top performance and reliability.'
+    title: "Scalable hosting and deployment",
+    text: "Deployed on Vercel, Cloudflare, or GCP for top performance and reliability.",
   },
   {
     icon: Settings2,
-    title: 'Automation Workflows',
-    description: 'Connect tools like Zapier, Make, or custom scripts to automate daily marketing operations.'
+    title: "Automation workflows",
+    text: "Zapier, Make, or custom scripts to automate daily marketing operations.",
   },
   {
-    icon: Globe2,
-    title: 'Global Reach Campaigns',
-    description: 'Multi-language SEO, region-specific link building, and global content strategies.'
-  }
+    icon: Globe,
+    title: "Global reach campaigns",
+    text: "Multi-language SEO, region-specific link building, and global content strategies.",
+  },
 ];
 
+/** These two share a column, one above the other. The rest are tall. */
+const wide = ["custom-web-development", "seo-growth-systems"];
 
-const Services = () => {
+export default function Services() {
   return (
-    <motion.section
-      className="py-20 bg-gray-50 w-full"
-      aria-label="Services"
-      initial={{ opacity: 0, y: 30 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.8 }}
-      viewport={{ once: true }}
-    >
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <motion.h2
-          className="text-4xl md:text-5xl font-bold text-black mb-12 text-center"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.1 }}
-          viewport={{ once: true }}
-        >
-          Our Services
-        </motion.h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" role="list">
-          {services.map((service, index) => {
-            const Icon = service.icon;
-            return (
-              <motion.div
-                key={index}
-                className="bg-white/70 backdrop-blur-sm border border-gray-200/50 rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all duration-300 flex flex-col items-center text-center focus-within:ring-2 focus-within:ring-glassBorder"
-                tabIndex={0}
-                role="listitem"
-                aria-label={service.title}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.2 + index * 0.1 }}
-                viewport={{ once: true }}
-              >
-                <div className="bg-gray-100 rounded-full w-14 h-14 flex items-center justify-center mb-6">
-                  <Icon className="h-7 w-7 text-black" aria-hidden={true} />
-                </div>
-                <h3 className="text-xl font-semibold text-black mb-2">{service.title}</h3>
-                <p className="text-gray-600 mb-4">{service.description}</p>
-              </motion.div>
-            );
-          })}
-        </div>
+    <section aria-labelledby="services-title" className="section pb-0!">
+      <div className="page mb-8 text-center sm:mb-11">
+        <p className="meta flex items-center justify-center gap-2">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-tint" />
+          Services
+        </p>
+        <h2 id="services-title" className="mt-2.5 text-title-1">
+          Everything a brand needs to grow online.
+        </h2>
+        <p className="mt-3 text-lead text-label-2">Each service has a clear scope, a timeline, and a starting price.</p>
       </div>
-    </motion.section>
+      <Carousel label="Services" className="tile-row">
+        {staticServices.map((service, i) => (
+          <li key={service.slug} className={wide.includes(service.slug) ? "tile-half" : undefined}>
+            <ServiceTile service={service} wide={wide.includes(service.slug)} first={i === 1} />
+          </li>
+        ))}
+      </Carousel>
+      <div className="page mt-8">
+        <FeatureList items={more} />
+      </div>
+    </section>
   );
-};
-
-export default Services;
-
+}

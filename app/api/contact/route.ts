@@ -1,32 +1,18 @@
 import { NextResponse } from "next/server";
-import { dbConnect } from "@/lib/db";
+import { adminRoute, email, publicRoute, readJson, text } from "@/lib/api";
 import ContactRequest from "@/models/ContactRequest";
-import { requireAdmin } from "@/lib/adminAuth";
 
-export async function GET() {
-  const unauthorized = await requireAdmin();
-  if (unauthorized) return unauthorized;
+export const GET = adminRoute(async () => {
+  return NextResponse.json({ requests: await ContactRequest.find().sort({ createdAt: -1 }) });
+});
 
-  try {
-    await dbConnect();
-    const requests = await ContactRequest.find().sort({ createdAt: -1 });
-    return NextResponse.json({ requests });
-  } catch {
-    return NextResponse.json({ error: "Failed to fetch requests" }, { status: 500 });
-  }
-}
-
-export async function POST(request: Request) {
-  try {
-    await dbConnect();
-    const data = await request.json();
-    const { name, email, subject, message } = data;
-    if (!name || !email || !message) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
-    }
-    const contactRequest = await ContactRequest.create({ name, email, subject, message });
-    return NextResponse.json({ success: true, contactRequest });
-  } catch {
-    return NextResponse.json({ error: "Failed to submit request" }, { status: 500 });
-  }
-}
+export const POST = publicRoute(async (request: Request) => {
+  const body = await readJson(request);
+  await ContactRequest.create({
+    name: text(body, "name", { label: "Name", required: true, max: 120 }),
+    email: email(body),
+    subject: text(body, "subject", { label: "Subject", max: 200 }),
+    message: text(body, "message", { label: "Message", required: true, max: 5000 }),
+  });
+  return NextResponse.json({ success: true }, { status: 201 });
+});

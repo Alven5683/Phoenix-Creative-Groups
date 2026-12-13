@@ -1,93 +1,107 @@
 "use client";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, Zap } from "lucide-react";
-import { useState, memo } from "react";
-
-type NavLink = {
-	href: string;
-	label: string;
-};
-
-const navLinks: NavLink[] = [
-	{ href: "/", label: "Home" },
-	{ href: "/about", label: "About" },
-	{ href: "/services", label: "Services" },
-	{ href: "/portfolio", label: "Portfolio" },
-	{ href: "/blog", label: "Blog" },
-	{ href: "/website-cost-calculator", label: "Cost Calculator" },
-	{ href: "/contact", label: "Contact" },
-	{ href: "/feedback", label: "Feedback" },
-];
-
-const NavLinkItem = memo(function NavLinkItem({ link, active, onClick, className = "" }: {
-	link: NavLink;
-	active: boolean;
-	onClick?: () => void;
-	className?: string;
-}) {
-	return (
-		<Link
-			key={link.href}
-			href={link.href}
-			aria-current={active ? "page" : undefined}
-			tabIndex={0}
-			className={`transition-colors px-3 py-1 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-glassBorder ${
-				active
-					? "bg-glass text-black border border-glassBorder"
-					: "text-black hover:bg-glass/60 hover:text-black"
-			} ${className}`}
-			onClick={onClick}
-		>
-			{link.label}
-		</Link>
-	);
-});
+import { useEffect, useRef, useState } from "react";
+import { Menu, X } from "lucide-react";
+import Logo from "@/components/Logo";
+import ThemeToggle from "@/components/ThemeToggle";
+import { navLinks, site } from "@/lib/site";
 
 export default function Navbar() {
-	const pathname = usePathname();
-	const [open, setOpen] = useState(false);
-	return (
-		<nav
-			className="fixed top-0 left-0 w-full h-16 z-30 backdrop-blur-xl bg-glass/100 border-glassBorder/40"
-			role="navigation"
-			aria-label="Main navigation"
-		>
-			<div className="max-w-7xl mx-auto flex items-center justify-between px-6 py-3">
-				   <Link href="/" className="flex items-center gap-2 font-bold text-2xl tracking-tight text-black">
-					   <Zap size={28} className="text-black" aria-hidden="true" />
-					   PHOENIX
-				   </Link>
-				<div className="hidden md:flex gap-6">
-					{navLinks.map((link) => (
-						<NavLinkItem
-							key={link.href}
-							link={link}
-							active={pathname === link.href}
-						/>
-					))}
-				</div>
-				<button
-					className="md:hidden p-2 rounded-lg bg-glass border border-glassBorder text-black focus:outline-none focus:ring-2 focus:ring-glassBorder"
-					onClick={() => setOpen((v) => !v)}
-					aria-label="Open menu"
-				>
-					<Menu size={22} />
-				</button>
-			</div>
-			{open && (
-				<div className="md:hidden bg-dark/95 backdrop-blur-xl border-t border-glassBorder px-6 py-4 flex flex-col gap-4">
-					{navLinks.map((link) => (
-						<NavLinkItem
-							key={link.href}
-							link={link}
-							active={pathname === link.href}
-							onClick={() => setOpen(false)}
-							className="px-3 py-2 text-base"
-						/>
-					))}
-				</div>
-			)}
-		</nav>
-	);
+  const pathname = usePathname();
+  // Remembering where the menu was opened closes it automatically after any navigation.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === pathname;
+  const menuButton = useRef<HTMLButtonElement>(null);
+
+  const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+
+  // The home page hero has its own menu button, which opens this menu.
+  useEffect(() => {
+    const openMenu = () => {
+      setOpenOn(pathname);
+      requestAnimationFrame(() => menuButton.current?.focus());
+    };
+    window.addEventListener("open-menu", openMenu);
+    return () => window.removeEventListener("open-menu", openMenu);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: KeyboardEvent) => event.key === "Escape" && setOpenOn(null);
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", close);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", close);
+    };
+  }, [open]);
+
+  return (
+    <header data-open={open} className="site-header sticky top-0 z-40">
+      {open && <div aria-hidden="true" className="fixed inset-0 bg-black/50 lg:hidden" onClick={() => setOpenOn(null)} />}
+      <div className={`bar relative border-b border-separator ${open ? "bg-popover!" : ""}`}>
+        <nav aria-label="Main" className="page flex h-16 items-center justify-between gap-1 sm:gap-3">
+          <Link href="/" className="flex min-h-11 items-center">
+            <Logo className="-ml-1 h-9 sm:h-11 lg:h-10 xl:h-11" />
+          </Link>
+
+          <ul className="hidden items-center lg:flex xl:gap-1">
+            {navLinks.map(({ href, label }) => (
+              <li key={href}>
+                <Link
+                  href={href}
+                  aria-current={isCurrent(href) ? "page" : undefined}
+                  className="flex min-h-9 items-center whitespace-nowrap rounded-full px-2.5 text-callout font-medium text-label-2 transition-colors hover:bg-fill hover:text-label aria-[current=page]:bg-fill-strong aria-[current=page]:text-label"
+                >
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+
+          <div className="flex items-center gap-1">
+            <ThemeToggle />
+            <Link href="/contact" className="btn btn-filled min-h-10! whitespace-nowrap px-3! text-callout! max-[374px]:hidden! sm:px-4.5!">
+              Start a project
+            </Link>
+            <button
+              ref={menuButton}
+              type="button"
+              className="-mr-2 flex size-11 items-center justify-center rounded-full hover:bg-fill lg:hidden"
+              aria-label={open ? "Close menu" : "Open menu"}
+              aria-expanded={open}
+              aria-controls="mobile-menu"
+              onClick={() => setOpenOn(open ? null : pathname)}
+            >
+              {open ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
+            </button>
+          </div>
+        </nav>
+
+        {open && (
+          <div id="mobile-menu" className="menu max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-separator px-2 py-3 lg:hidden">
+            <ul>
+              {navLinks.map(({ href, label }) => (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    aria-current={isCurrent(href) ? "page" : undefined}
+                    onClick={() => setOpenOn(null)}
+                    className="block rounded-2xl px-4 py-2.5 font-display text-title-2 aria-[current=page]:bg-fill"
+                  >
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <a href={`mailto:${site.email}`} className="mt-1 block break-words px-4 py-3 text-callout text-label-2">
+              {site.email}
+            </a>
+          </div>
+        )}
+      </div>
+    </header>
+  );
 }

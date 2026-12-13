@@ -1,48 +1,28 @@
-import { NextResponse } from 'next/server';
-import { dbConnect } from '@/lib/db';
-import Portfolio from '@/models/Portfolio';
-import { requireAdmin } from '@/lib/adminAuth';
+import { NextResponse } from "next/server";
+import { adminRoute, found, objectId, readJson } from "@/lib/api";
+import Portfolio from "@/models/Portfolio";
 
-import { NextRequest } from 'next/server';
+type Context = { params: Promise<{ id: string }> };
 
-export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const unauthorized = await requireAdmin();
-  if (unauthorized) return unauthorized;
-  await dbConnect();
-  const { id } = await params;
-  const project = await Portfolio.findById(id);
-  if (!project) {
-    return NextResponse.json({ error: 'Project not found' }, { status: 404 });
-  }
-  return NextResponse.json(project);
-}
+export const GET = adminRoute(async (_request: Request, context: Context) => {
+  const { id } = await context.params;
+  return NextResponse.json(found(await Portfolio.findById(objectId(id, "Project ID")), "Project"));
+});
 
-export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const unauthorized = await requireAdmin();
-  if (unauthorized) return unauthorized;
-  await dbConnect();
-  const { id } = await params;
-  const data = await request.json();
-  try {
-    const project = await Portfolio.findByIdAndUpdate(id, data, { new: true });
-    if (!project) {
-      return NextResponse.json({ error: 'Project not found' }, { status: 404 });
-    }
-    return NextResponse.json(project);
-  } catch {
-    return NextResponse.json({ error: 'Failed to update project' }, { status: 400 });
-  }
-}
+export const PUT = adminRoute(async (request: Request, context: Context) => {
+  const { id } = await context.params;
+  const { _id, ...changes } = await readJson(request);
+  void _id;
+  const project = await Portfolio.findByIdAndUpdate(
+    objectId(id, "Project ID"),
+    { $set: changes },
+    { returnDocument: "after", runValidators: true },
+  );
+  return NextResponse.json(found(project, "Project"));
+});
 
-export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const unauthorized = await requireAdmin();
-  if (unauthorized) return unauthorized;
-  await dbConnect();
-  const { id } = await params;
-  try {
-    await Portfolio.findByIdAndDelete(id);
-    return NextResponse.json({ success: true });
-  } catch {
-    return NextResponse.json({ error: 'Failed to delete project' }, { status: 400 });
-  }
-}
+export const DELETE = adminRoute(async (_request: Request, context: Context) => {
+  const { id } = await context.params;
+  found(await Portfolio.findByIdAndDelete(objectId(id, "Project ID")), "Project");
+  return NextResponse.json({ success: true });
+});

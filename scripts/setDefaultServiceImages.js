@@ -13,7 +13,7 @@ async function main() {
     { $or: [{ image: { $exists: false } }, { image: '' }] },
     { $set: { image: DEFAULT_IMAGE } }
   );
-  // ...existing code...
+  console.log(`Updated ${result.modifiedCount} services.`);
   await mongoose.disconnect();
 }
 

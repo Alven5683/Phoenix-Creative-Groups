@@ -1,13 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
-import { dbConnect } from "@/lib/db";
+import { NextResponse } from "next/server";
+import { found, publicRoute } from "@/lib/api";
 import Service from "@/models/Service";
 
-export async function GET(request: NextRequest, context: { params: Promise<{ slug: string }> }) {
-  await dbConnect();
+export const GET = publicRoute(async (_request: Request, context: { params: Promise<{ slug: string }> }) => {
   const { slug } = await context.params;
-  const service = await Service.findOne({ slug });
-  if (!service) {
-    return NextResponse.json({ error: "Service not found" }, { status: 404 });
-  }
-  return NextResponse.json(service);
-}
+  return NextResponse.json(found(await Service.findOne({ slug }), "Service"));
+});

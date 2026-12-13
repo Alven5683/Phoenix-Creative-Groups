@@ -8,7 +8,7 @@ Premium digital agency web app built with Next.js, TypeScript, Tailwind CSS, Mon
 - Admin dashboard (manage blog, portfolio, services, categories, authors)
 - Blog, portfolio, services, contact, and more
 - Authentication (JWT-based, admin only)
-- Cloudinary integration for media uploads
+- Image uploads stored in MongoDB (GridFS), resized and converted to WebP
 - SEO with next-seo
 
 ## Getting Started
@@ -23,7 +23,7 @@ Premium digital agency web app built with Next.js, TypeScript, Tailwind CSS, Mon
 	npm install
 	```
 3. **Configure environment variables:**
-	- Copy `.env.example` to `.env` and fill in your secrets (MongoDB, JWT, Cloudinary, etc.)
+	- Copy `.env.example` to `.env` and fill in your secrets (MongoDB, JWT, etc.)
 	- **Never commit your real .env to version control!**
 4. **Run the development server:**
 	```bash
@@ -37,6 +37,8 @@ Premium digital agency web app built with Next.js, TypeScript, Tailwind CSS, Mon
 - `/api/admin/services` - CRUD for services (admin only)
 - `/api/admin/categories` - CRUD for categories (admin only)
 - `/api/admin/authors` - CRUD for authors (admin only)
+- `/api/admin/media` - Upload, list, and delete images (admin only)
+- `/api/media/[id]` - Serves an uploaded image (public)
 - `/api/admin/requests` - Website cost calculator requests (admin only)
 
 All admin endpoints require a valid JWT (set via login and cookie).

@@ -1,13 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
-import { dbConnect } from "@/lib/db";
+import { NextResponse } from "next/server";
+import { found, objectId, publicRoute } from "@/lib/api";
 import Portfolio from "@/models/Portfolio";
 
-export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  await dbConnect();
+export const GET = publicRoute(async (_request: Request, context: { params: Promise<{ id: string }> }) => {
   const { id } = await context.params;
-  const project = await Portfolio.findById(id);
-  if (!project) {
-    return NextResponse.json({ error: "Project not found" }, { status: 404 });
-  }
-  return NextResponse.json(project);
-}
+  return NextResponse.json(found(await Portfolio.findById(objectId(id, "Project ID")), "Project"));
+});

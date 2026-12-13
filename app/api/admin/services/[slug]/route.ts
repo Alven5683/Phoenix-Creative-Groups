@@ -1,45 +1,30 @@
-import { NextResponse } from 'next/server';
-import { dbConnect } from '@/lib/db';
-import Service from '@/models/Service';
-import { requireAdmin } from '@/lib/adminAuth';
+import { NextResponse } from "next/server";
+import { adminRoute, found, readJson } from "@/lib/api";
+import Service from "@/models/Service";
 
-import { NextRequest } from 'next/server';
+type Context = { params: Promise<{ slug: string }> };
 
-export async function GET(request: NextRequest, context: { params: Promise<{ slug: string }> }) {
-  const unauthorized = await requireAdmin();
-  if (unauthorized) return unauthorized;
-  await dbConnect();
-  const params = await context.params;
-  const slug = params.slug;
-  const service = await Service.findOne({ slug });
-  if (!service) {
-    return NextResponse.json({ error: 'Service not found' }, { status: 404 });
-  }
-  return NextResponse.json(service);
-}
+const EDITABLE = ["title", "description", "content", "image"] as const;
 
-export async function PUT(request: NextRequest, context: { params: Promise<{ slug: string }> }) {
-  const unauthorized = await requireAdmin();
-  if (unauthorized) return unauthorized;
-  await dbConnect();
-  const params = await context.params;
-  const slug = params.slug;
-  const body = await request.json();
+export const GET = adminRoute(async (_request: Request, context: Context) => {
+  const { slug } = await context.params;
+  return NextResponse.json(found(await Service.findOne({ slug }), "Service"));
+});
 
-  // Find the service by slug
-  const service = await Service.findOne({ slug });
-  if (!service) {
-    return NextResponse.json({ error: 'Service not found' }, { status: 404 });
-  }
+export const PUT = adminRoute(async (request: Request, context: Context) => {
+  const { slug } = await context.params;
+  const body = await readJson(request);
 
-  // Update fields (adjust as needed for your schema)
-  if (body.title !== undefined) service.title = body.title;
-  if (body.description !== undefined) service.description = body.description;
-  if (body.image !== undefined) service.image = body.image;
-  if (body.seoTitle !== undefined) service.seoTitle = body.seoTitle;
-  if (body.seoDescription !== undefined) service.seoDescription = body.seoDescription;
-  // Add more fields as needed
+  const changes: Record<string, unknown> = {};
+  for (const key of EDITABLE) if (body[key] !== undefined) changes[key] = body[key];
+  // SEO fields live under seoMeta in the schema; top-level seoTitle was silently dropped before.
+  if (body.seoTitle !== undefined) changes["seoMeta.title"] = body.seoTitle;
+  if (body.seoDescription !== undefined) changes["seoMeta.description"] = body.seoDescription;
 
-  await service.save();
-  return NextResponse.json(service);
-}
+  const service = await Service.findOneAndUpdate(
+    { slug },
+    { $set: changes },
+    { returnDocument: "after", runValidators: true },
+  );
+  return NextResponse.json(found(service, "Service"));
+});

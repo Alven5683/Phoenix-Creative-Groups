@@ -1,86 +1,91 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Check, ChevronLeft } from "lucide-react";
+import CallToAction from "@/components/CallToAction";
+import { ServiceIcon } from "@/components/ServiceCard";
+import Stats from "@/components/Stats";
+import Steps from "@/components/Steps";
 import { getServiceBySlug, staticServices } from "@/lib/staticServices";
 
-export function generateStaticParams() {
-  return staticServices.map((service) => ({ slug: service.slug }));
-}
+type PageProps = { params: Promise<{ slug: string }> };
 
 export const dynamicParams = false;
 
-export default async function ServiceDetailPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
-  const service = getServiceBySlug(slug);
+export function generateStaticParams() {
+  return staticServices.map(({ slug }) => ({ slug }));
+}
 
-  if (!service) {
-    notFound();
-  }
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const service = getServiceBySlug((await params).slug);
+  return service ? { title: service.title, description: service.shortDescription } : {};
+}
+
+function CheckList({ title, items }: { title: string; items: string[] }) {
+  return (
+    <section className="glass p-7 sm:p-9">
+      <h2 className="text-title-2">{title}</h2>
+      <ul className="mt-5 space-y-3">
+        {items.map((item) => (
+          <li key={item} className="flex gap-3">
+            <Check size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-label-2" />
+            {item}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export default async function ServicePage({ params }: PageProps) {
+  const service = getServiceBySlug((await params).slug);
+  if (!service) notFound();
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pb-20 pt-24 sm:px-6">
-      <section className="rounded-3xl bg-[#eceff4] p-8 md:p-12">
-        <Link href="/services" className="text-sm font-semibold text-slate-600 hover:text-slate-900">
-          Back to Services
+    <>
+      <div className="page pt-4 sm:pt-6">
+        <Link href="/services" className="link inline-flex min-h-11 items-center gap-1 text-callout">
+          <ChevronLeft size={16} aria-hidden="true" />
+          All services
         </Link>
-        <h1 className="mt-4 text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">{service.title}</h1>
-        <p className="mt-4 max-w-3xl text-lg leading-relaxed text-slate-600">{service.heroDescription}</p>
-        <div className="mt-6 flex flex-wrap gap-3 text-sm">
-          <span className="rounded-md bg-white px-3 py-2 font-medium text-slate-700">Timeline: {service.timeline}</span>
-          <span className="rounded-md bg-white px-3 py-2 font-medium text-slate-700">Investment: {service.investment}</span>
+        <div className="glass mt-2 flex flex-col justify-between gap-x-12 gap-y-9 p-7 sm:p-12 lg:flex-row lg:items-end">
+          <div>
+            <ServiceIcon slug={service.slug} />
+            <h1 className="mt-6 max-w-[16ch] text-display">{service.title}</h1>
+            <p className="mt-5 max-w-[36rem] text-lead text-label-2">{service.heroDescription}</p>
+            <Link href={`/contact?service=${service.slug}`} className="btn btn-filled mt-7">
+              Ask about this service
+            </Link>
+          </div>
+          <Stats
+            items={[
+              { value: service.investment.replace(/^From /, "").replace("/", " / "), label: "Price from" },
+              { value: service.timeline, label: "Timeline" },
+            ]}
+            className="shrink-0 lg:flex-col lg:items-end lg:text-right"
+          />
+        </div>
+      </div>
+
+      <div className="page mt-4 grid gap-4 md:grid-cols-2">
+        <CheckList title="What you get" items={service.deliverables} />
+        <CheckList title="What to expect" items={service.outcomes} />
+      </div>
+
+      <section aria-labelledby="steps-title" className="page section pb-0!">
+        <h2 id="steps-title" className="text-title-1">
+          How it works
+        </h2>
+        <div className="mt-7">
+          <Steps steps={service.process.map((title) => ({ title }))} />
         </div>
       </section>
 
-      <section className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-4">
-        {service.process.map((step, index) => (
-          <div key={step} className="rounded-2xl bg-slate-900 p-6 text-white">
-            <p className="text-xs font-semibold uppercase tracking-[0.15em] text-slate-300">Step {index + 1}</p>
-            <h2 className="mt-3 text-xl font-semibold">{step}</h2>
-          </div>
-        ))}
-      </section>
-
-      <section className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2">
-        <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h3 className="text-2xl font-bold text-slate-900">Deliverables</h3>
-          <ul className="mt-4 space-y-3 text-slate-700">
-            {service.deliverables.map((item) => (
-              <li key={item} className="flex gap-2">
-                <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-slate-900" />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </article>
-
-        <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h3 className="text-2xl font-bold text-slate-900">Expected Outcomes</h3>
-          <ul className="mt-4 space-y-3 text-slate-700">
-            {service.outcomes.map((item) => (
-              <li key={item} className="flex gap-2">
-                <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-slate-900" />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </article>
-      </section>
-
-      <section className="mt-14 rounded-2xl bg-gradient-to-r from-slate-900 to-slate-700 p-8 text-center text-white md:p-10">
-        <h3 className="text-3xl font-bold">Need this service for your business?</h3>
-        <p className="mx-auto mt-3 max-w-2xl text-slate-200">
-          Book a discovery call and we will map scope, milestones, and delivery priorities.
-        </p>
-        <Link
-          href="/contact"
-          className="mt-6 inline-flex rounded-md bg-white px-6 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-100"
-        >
-          Contact Us
-        </Link>
-      </section>
-    </div>
+      <CallToAction
+        title="Let’s plan your project."
+        text="Tell us what you need and we’ll map out the scope, milestones, and priorities with you."
+        href={`/contact?service=${service.slug}`}
+      />
+    </>
   );
 }

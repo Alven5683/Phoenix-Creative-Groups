@@ -1,4 +1,4 @@
-import mongoose, { Schema, models, model } from 'mongoose';
+import { Schema, models, model } from 'mongoose';
 
 const PageSchema = new Schema({
 	pageName: { type: String, required: true, unique: true },

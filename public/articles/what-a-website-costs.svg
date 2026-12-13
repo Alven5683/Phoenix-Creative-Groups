@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="Stacks of glass blocks, each taller than the last">
+<defs>
+<radialGradient id="bg" cx=".3" cy="0" r="1.1"><stop offset="0" stop-color="#2b2b31"/><stop offset=".55" stop-color="#131316"/><stop offset="1" stop-color="#08080a"/></radialGradient>
+<linearGradient id="glass" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient>
+<linearGradient id="bright" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#d9d9e0" stop-opacity=".7"/></linearGradient>
+</defs>
+<rect width="1200" height="800" fill="url(#bg)"/>
+<rect x="225" y="560" width="165" height="100" rx="20" fill="url(#glass)" stroke="#fff" stroke-opacity=".5" stroke-width="2" />
+<rect x="420" y="560" width="165" height="100" rx="20" fill="url(#glass)" stroke="#fff" stroke-opacity=".5" stroke-width="2" />
+<rect x="420" y="442" width="165" height="100" rx="20" fill="url(#glass)" stroke="#fff" stroke-opacity=".5" stroke-width="2" />
+<rect x="615" y="560" width="165" height="100" rx="20" fill="url(#glass)" stroke="#fff" stroke-opacity=".5" stroke-width="2" />
+<rect x="615" y="442" width="165" height="100" rx="20" fill="url(#glass)" stroke="#fff" stroke-opacity=".5" stroke-width="2" />
+<rect x="615" y="324" width="165" height="100" rx="20" fill="url(#glass)" stroke="#fff" stroke-opacity=".5" stroke-width="2" />
+<rect x="810" y="560" width="165" height="100" rx="20" fill="url(#glass)" stroke="#fff" stroke-opacity=".5" stroke-width="2" />
+<rect x="810" y="442" width="165" height="100" rx="20" fill="url(#glass)" stroke="#fff" stroke-opacity=".5" stroke-width="2" />
+<rect x="810" y="324" width="165" height="100" rx="20" fill="url(#glass)" stroke="#fff" stroke-opacity=".5" stroke-width="2" />
+<rect x="810" y="206" width="165" height="100" rx="20" fill="url(#bright)"/>
+</svg>

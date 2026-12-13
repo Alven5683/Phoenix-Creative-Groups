@@ -1,64 +1,22 @@
 import type { MetadataRoute } from "next";
-import { dbConnect } from "@/lib/db";
-import BlogPostModel from "@/models/BlogPost";
-import Portfolio from "@/models/Portfolio";
+import { getPosts, getProjects } from "@/lib/content";
+import { navLinks, site } from "@/lib/site";
 import { staticServices } from "@/lib/staticServices";
 
-function getBaseUrl() {
-  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
-  return "http://localhost:3000";
-}
+/** Built again every hour, so new articles and projects are listed without a new release. */
+export const revalidate = 3600;
 
+/** Every public page, for search engines. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = getBaseUrl();
-  const now = new Date();
+  const [posts, projects] = await Promise.all([getPosts(), getProjects()]);
 
-  const staticRoutes: MetadataRoute.Sitemap = [
-    { url: `${base}/`, lastModified: now, changeFrequency: "weekly", priority: 1 },
-    { url: `${base}/about`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
-    { url: `${base}/services`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
-    { url: `${base}/portfolio`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
-    { url: `${base}/blog`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
-    { url: `${base}/contact`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
-    { url: `${base}/feedback`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
-    { url: `${base}/website-cost-calculator`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
+  return [
+    ...navLinks.map(({ href }) => ({ url: `${site.url}${href === "/" ? "" : href}` })),
+    ...staticServices.map(({ slug }) => ({ url: `${site.url}/services/${slug}` })),
+    ...(projects.available ? projects.data : []).map(({ _id }) => ({ url: `${site.url}/portfolio/${_id}` })),
+    ...(posts.available ? posts.data : []).map(({ slug, createdAt }) => ({
+      url: `${site.url}/blog/${encodeURIComponent(slug)}`,
+      lastModified: createdAt,
+    })),
   ];
-
-  const serviceRoutes: MetadataRoute.Sitemap = staticServices.map((service) => ({
-    url: `${base}/services/${service.slug}`,
-    lastModified: now,
-    changeFrequency: "monthly",
-    priority: 0.7,
-  }));
-
-  try {
-    await dbConnect();
-
-    const [posts, projects] = await Promise.all([
-      BlogPostModel.find({ status: "published" }).select("slug updatedAt createdAt").lean(),
-      Portfolio.find({}).select("_id updatedAt createdAt").lean(),
-    ]);
-
-    const blogRoutes: MetadataRoute.Sitemap = posts
-      .filter((post: any) => typeof post.slug === "string" && post.slug.trim())
-      .map((post: any) => ({
-        url: `${base}/blog/${post.slug}`,
-        lastModified: post.updatedAt || post.createdAt || now,
-        changeFrequency: "monthly",
-        priority: 0.7,
-      }));
-
-    const portfolioRoutes: MetadataRoute.Sitemap = projects.map((project: any) => ({
-      url: `${base}/portfolio/${project._id}`,
-      lastModified: project.updatedAt || project.createdAt || now,
-      changeFrequency: "monthly",
-      priority: 0.7,
-    }));
-
-    return [...staticRoutes, ...serviceRoutes, ...blogRoutes, ...portfolioRoutes];
-  } catch {
-    return [...staticRoutes, ...serviceRoutes];
-  }
 }
-

@@ -1,22 +1,13 @@
-import { NextRequest, NextResponse } from "next/server";
-import { dbConnect } from "@/lib/db";
+import { NextResponse } from "next/server";
+import { found, publicRoute } from "@/lib/api";
+import { PUBLISHED } from "@/lib/content";
 import BlogPost from "@/models/BlogPost";
 
-export async function GET(
-  request: NextRequest,
-  context: { params: Promise<{ id: string }> }
-) {
-  await dbConnect();
+export const GET = publicRoute(async (_request: Request, context: { params: Promise<{ id: string }> }) => {
   const { id } = await context.params;
-  const isObjectId = typeof id === "string" && /^[a-fA-F0-9]{24}$/.test(id);
-
-  const post = isObjectId
-    ? await BlogPost.findById(id).populate("author", "name role avatar").populate("category", "name")
-    : await BlogPost.findOne({ slug: id }).populate("author", "name role avatar").populate("category", "name");
-
-  if (!post) {
-    return NextResponse.json({ error: "Post not found" }, { status: 404 });
-  }
-
-  return NextResponse.json(post);
-}
+  const match = /^[a-f0-9]{24}$/i.test(id) ? { _id: id } : { slug: id };
+  const post = await BlogPost.findOne({ ...PUBLISHED, ...match })
+    .populate("author", "name role avatar")
+    .populate("category", "name");
+  return NextResponse.json(found(post, "Post"));
+});

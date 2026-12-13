@@ -1,82 +1,90 @@
-import Link from 'next/link';
-import { Zap, Twitter, Github, Linkedin, Mail } from 'lucide-react';
+import Link from "next/link";
+import Logo from "@/components/Logo";
+import { navLinks, site } from "@/lib/site";
+import { staticServices } from "@/lib/staticServices";
 
-const links = [
-	{ name: 'Features', href: '#features', isInternal: false },
-	{ name: 'Blog', href: '/blog', isInternal: true },
-	{ name: 'Pricing', href: '#pricing', isInternal: false },
-	{ name: 'About', href: '/about', isInternal: true },
-	{ name: 'Policies', href: '/policies', isInternal: true },
-	{ name: 'Contact', href: '#contact', isInternal: false }
+const elsewhere = [
+  { label: "LinkedIn", href: site.social.linkedin },
+  { label: "X", href: site.social.x },
+  { label: "GitHub", href: site.social.github },
 ];
 
-const socialLinks = [
-	{ icon: Twitter, href: 'https://x.com/Phoenixtech5683' },
-	{ icon: Github, href: 'https://github.com/Alven5683' },
-	{ icon: Linkedin, href: 'https://www.linkedin.com/company/phoenix-tech-group-1/?viewAsMember=true' },
-	{ icon: Mail, href: 'mailto:phoenixtechgroup1998@gmail.com' }
-];
+// A short list: services have their own column, and the header menu links to every page.
+const shown: string[] = ["/about", "/portfolio", "/blog", "/contact"];
+const pages = navLinks.filter(({ href }) => shown.includes(href));
+
+const linkClass = "inline-flex min-h-9 items-center text-label-2 transition-colors hover:text-label";
 
 export default function Footer() {
-	return (
-		<footer className="bg-gray-900 text-white py-16">
-			<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-				<div className="text-center">
-					{/* Logo */}
-					<div className="flex items-center justify-center space-x-3 mb-8">
-						<Zap className="h-8 w-8 text-white" />
-						<span className="text-2xl font-bold">Phoenix Creative Group</span>
-					</div>
+  return (
+    <footer className="bar mt-10 border-t border-separator text-callout">
+      <div className="page grid gap-x-10 gap-y-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.7fr_1.2fr_1fr_0.7fr]">
+        <div>
+          <Link href="/" className="inline-block">
+            <Logo className="-ml-1 -mt-2 h-14" />
+          </Link>
+          <address className="mt-4 max-w-[17rem] not-italic text-label-2">{site.address}</address>
+          <p className="mt-3">
+            <a href={`mailto:${site.email}`} className="link inline-block break-words py-1">
+              {site.email}
+            </a>
+          </p>
+          <p>
+            <a href={site.whatsapp} target="_blank" rel="noopener noreferrer" className="link inline-block py-1">
+              Message us on WhatsApp
+            </a>
+          </p>
+        </div>
 
-					{/* Navigation Links */}
-					<nav className="flex flex-wrap justify-center space-x-8 mb-8">
-						{links.map((link) => (
-							link.isInternal ? (
-								<Link
-									key={link.name}
-									href={link.href}
-									className="text-gray-300 hover:text-white transition-colors"
-								>
-									{link.name}
-								</Link>
-							) : (
-								<a
-									key={link.name}
-									href={link.href}
-									className="text-gray-300 hover:text-white transition-colors"
-								>
-									{link.name}
-								</a>
-							)
-						))}
-					</nav>
+        <nav aria-label="Services">
+          <h2 className="mb-1.5 font-semibold">Services</h2>
+          <ul>
+            {staticServices.map(({ slug, title }) => (
+              <li key={slug}>
+                <Link href={`/services/${slug}`} className={linkClass}>
+                  {title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-					{/* Social Links */}
-					<div className="flex justify-center space-x-6 mb-8">
-						{socialLinks.map((social, index) => (
-							<a
-								key={index}
-								href={social.href}
-								target="_blank"
-								rel="noopener noreferrer"
-								className="text-gray-400 hover:text-white transition-colors"
-							>
-								<social.icon className="h-6 w-6" />
-							</a>
-						))}
-					</div>
+        <div className="grid grid-cols-2 gap-10 sm:col-span-2 lg:contents">
+          <nav aria-label="Pages">
+            <h2 className="mb-1.5 font-semibold">Explore</h2>
+            <ul>
+              {pages.map(({ label, href }) => (
+                <li key={href}>
+                  <Link href={href} className={linkClass}>
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <nav aria-label="Social media">
+            <h2 className="mb-1.5 font-semibold">Follow</h2>
+            <ul>
+              {elsewhere.map(({ label, href }) => (
+                <li key={label}>
+                  <a href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      </div>
 
-					{/* Copyright */}
-					<div className="border-t border-gray-800 pt-8">
-						<p className="text-gray-400">
-							© {new Date().getFullYear()} Phoenix Creative Group. All rights reserved. Built with passion for the future of AI.
-						</p>
-						<p className="text-gray-400 mt-2">
-							Phoenix Creative Group – Registered U.S. LLC, EIN: 39-3674390
-						</p>
-					</div>
-				</div>
-			</div>
-		</footer>
-	);
+      <div className="page pb-8">
+        <div className="flex flex-wrap justify-between gap-x-8 gap-y-1 border-t border-separator pt-6 font-mono text-xs text-label-2">
+          <p>
+            © {new Date().getFullYear()} {site.name}
+          </p>
+          <p>{site.legal}</p>
+        </div>
+      </div>
+    </footer>
+  );
 }

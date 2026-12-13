@@ -1,166 +1,64 @@
 "use client";
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Check } from 'lucide-react';
 
-const Pricing = () => {
-  const [isYearly, setIsYearly] = useState(false);
+import Link from "next/link";
+import { useState } from "react";
+import { Check } from "lucide-react";
+import SectionTitle from "@/components/SectionTitle";
+import { usd } from "@/lib/estimate";
+import { plans } from "@/lib/plans";
 
-  const plans = [
-    {
-      name: 'Starter',
-      price: isYearly ? 250 : 300,
-      originalPrice: isYearly ? 300 : null,
-      features: [
-        'Up to 10,000 AI requests',
-        'Basic analytics dashboard',
-        'Email support',
-        'API access',
-        'Basic customization'
-      ],
-      popular: false
-    },
-    {
-      name: 'Professional',
-      price: isYearly ? 1400 : 1700,
-      originalPrice: isYearly ? 1700 : null,
-      features: [
-        'Up to 100,000 AI requests',
-        'Advanced analytics',
-        'Priority support',
-        'Custom integrations',
-        'Advanced customization',
-        'Team collaboration',
-        'White-label options'
-      ],
-      popular: true
-    },
-    {
-      name: 'Enterprise',
-      price: isYearly ? 3500 : 4200,
-      originalPrice: isYearly ? 4200 : null,
-      features: [
-        'Unlimited AI requests',
-        'Enterprise analytics',
-        'Dedicated support',
-        'Custom AI models',
-        'Full customization',
-        'Advanced security',
-        'SLA guarantee',
-        'On-premise deployment'
-      ],
-      popular: false
-    }
-  ];
+export default function Pricing() {
+  const [yearly, setYearly] = useState(false);
 
   return (
-    <section id="pricing" className="py-20 bg-white w-full">
-      <button className="bg-white shadow-md rounded-full px-4 py-1 text-sm font-semibold flex items-center mx-auto mb-4">
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h11M9 21V3m13 18V7a2 2 0 00-2-2h-6" />
-          </svg>
-          Price
-        </button>
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          viewport={{ once: true }}
-          className="text-center mb-16"
-        >
-          <h2 className="text-4xl md:text-5xl font-bold text-black mb-6">
-            Simple, Transparent Pricing
-          </h2>
-          <p className="text-xl text-gray-600 w-full max-w-full mb-8">
-            Choose the perfect plan for your needs. All plans include our core AI features.
-          </p>
-
-          {/* Pricing Toggle */}
-          <div className="bg-gray-100 rounded-full p-1 inline-flex">
-            <button
-              onClick={() => setIsYearly(false)}
-              className={`px-6 py-2 rounded-full font-semibold transition-all ${
-                !isYearly ? 'bg-black text-white' : 'text-gray-600'
-              }`}
-            >
-              Monthly
-            </button>
-            <button
-              onClick={() => setIsYearly(true)}
-              className={`px-6 py-2 rounded-full font-semibold transition-all ${
-                isYearly ? 'bg-black text-white' : 'text-gray-600'
-              }`}
-            >
-              Yearly
-              <span className="ml-2 text-xs bg-Black-500 text-white px-2 py-1 rounded-full">
-                Save 20%
-              </span>
-            </button>
-          </div>
-        </motion.div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {plans.map((plan, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: index * 0.2 }}
-              viewport={{ once: true }}
-              whileHover={{ y: -10 }}
-              className={`relative bg-white/70 backdrop-blur-sm border ${
-                plan.popular ? 'border-black' : 'border-gray-200/50'
-              } rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all duration-300`}
-            >
-              {plan.popular && (
-                <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
-                  <span className="bg-black text-white px-4 py-2 rounded-full text-sm font-semibold">
-                    Most Popular
-                  </span>
-                </div>
-              )}
-
-              <div className="text-center mb-8">
-                <h3 className="text-2xl font-bold text-black mb-4">{plan.name}</h3>
-                <div className="flex items-baseline justify-center mb-2">
-                  <span className="text-5xl font-bold text-black">${plan.price}</span>
-                  <span className="text-gray-600 ml-2">/month</span>
-                </div>
-                {plan.originalPrice && (
-                  <div className="text-gray-500 line-through text-lg">
-                    ${plan.originalPrice}/month
-                  </div>
-                )}
-              </div>
-
-              <ul className="space-y-4 mb-8">
-                {plan.features.map((feature, featureIndex) => (
-                  <li key={featureIndex} className="flex items-center">
-                    <Check className="h-5 w-5 text-green-500 mr-3" />
-                    <span className="text-gray-700">{feature}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className={`w-full py-3 rounded-full font-semibold transition-all ${
-                  plan.popular
-                    ? 'bg-black text-white hover:bg-gray-800'
-                    : 'border-2 border-black text-black hover:bg-black hover:text-white'
-                }`}
-              >
-                Get Started
-              </motion.button>
-            </motion.div>
-          ))}
+    <section id="pricing" aria-labelledby="pricing-title" className="page section pb-0!">
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <SectionTitle id="pricing-title" title="Simple, transparent pricing.">
+          Choose the perfect plan for your needs. All plans include our core AI features.
+        </SectionTitle>
+        <div className="segmented" role="group" aria-label="Billing period">
+          <button type="button" aria-pressed={!yearly} onClick={() => setYearly(false)}>
+            Monthly
+          </button>
+          <button type="button" aria-pressed={yearly} onClick={() => setYearly(true)}>
+            Yearly
+          </button>
         </div>
       </div>
+
+      <ul className="mt-7 grid gap-4 lg:grid-cols-3">
+        {plans.map(({ name, monthly, yearly: perMonthYearly, popular, features }) => (
+          <li key={name} className={`glass flex flex-col p-6 sm:p-8 ${popular ? "border-tint!" : ""}`}>
+            <div className="flex min-h-7 items-center justify-between gap-3">
+              <h3 className="text-title-3">{name}</h3>
+              {popular && <span className="chip text-label!">Most popular</span>}
+            </div>
+            <p className="mt-4">
+              <span className="price text-4xl">{usd(yearly ? perMonthYearly : monthly)}</span>
+              <span className="font-mono text-xs text-label-2"> / month</span>
+            </p>
+            <p className="mt-2 text-callout text-label-2">
+              {yearly
+                ? `${usd(perMonthYearly * 12)} billed yearly. You save ${usd((monthly - perMonthYearly) * 12)}.`
+                : `Or ${usd(perMonthYearly)} a month, billed yearly.`}
+            </p>
+            <ul className="mb-8 mt-6 space-y-3 border-t border-separator pt-6 text-callout">
+              {features.map((feature) => (
+                <li key={feature} className="flex gap-3">
+                  <Check size={18} aria-hidden="true" className="mt-px shrink-0 text-label-2" />
+                  {feature}
+                </li>
+              ))}
+            </ul>
+            <Link
+              href={`/contact?plan=${encodeURIComponent(name)}`}
+              className={`btn mt-auto ${popular ? "btn-filled" : "btn-gray"}`}
+            >
+              Choose {name}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
-};
-
-export default Pricing;
-
+}

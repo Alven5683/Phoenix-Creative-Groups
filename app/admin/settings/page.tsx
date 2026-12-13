@@ -1,115 +1,97 @@
 "use client";
-import AdminSidebar from '../../../components/AdminSidebar';
-import AdminTopbar from '../../../components/AdminTopbar';
-import GlassCard from '../../../components/GlassCard';
-import { useEffect, useState } from "react";
-import axios from "axios";
+
+import { useState, type FormEvent } from "react";
 import toast from "react-hot-toast";
+import FormError from "@/components/FormError";
+import { AdminHeader, LoadError, Loading } from "@/components/admin/ui";
+import { useResource } from "@/components/admin/useResource";
+import { messageFrom, sendJson } from "@/lib/submit";
 
-type Settings = {
-	siteTitle: string;
-	contactEmail: string;
-	socialLinks: string[];
-	footerContent: string;
-};
+type Settings = { siteTitle?: string; contactEmail?: string; socialLinks?: string[]; footerContent?: string };
 
-export default function AdminSettings() {
-	const [settings, setSettings] = useState<Settings | null>(null);
-	const [loading, setLoading] = useState(true);
-	const [saving, setSaving] = useState(false);
+export default function SettingsPage() {
+  const settings = useResource<Settings>("/api/admin/settings");
 
-	useEffect(() => {
-		fetchSettings();
-	}, []);
+  return (
+    <>
+      <AdminHeader
+        title="Settings"
+        text="Stored for reference. The public website doesn't read these yet; its contact details come from lib/site.ts."
+      />
+      {settings.error ? (
+        <LoadError message={settings.error} onRetry={settings.reload} />
+      ) : settings.data ? (
+        <SettingsForm settings={settings.data} />
+      ) : (
+        <Loading />
+      )}
+    </>
+  );
+}
 
-	async function fetchSettings() {
-		setLoading(true);
-		try {
-			const res = await axios.get("/api/admin/settings");
-			setSettings(res.data);
-		} catch (e) {
-			toast.error("Failed to load settings");
-		} finally {
-			setLoading(false);
-		}
-	}
+function SettingsForm({ settings }: { settings: Settings }) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-	async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-		e.preventDefault();
-		setSaving(true);
-		const form = e.currentTarget;
-		const formData = new FormData(form);
-		const data = {
-			siteTitle: formData.get("siteTitle") as string,
-			contactEmail: formData.get("contactEmail") as string,
-			socialLinks: (formData.get("socialLinks") as string).split(",").map(s => s.trim()),
-			footerContent: formData.get("footerContent") as string,
-		};
-		try {
-			await axios.post("/api/admin/settings", data);
-			toast.success("Settings saved");
-			setSettings(data);
-		} catch (e) {
-			toast.error("Save failed");
-		} finally {
-			setSaving(false);
-		}
-	}
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const { socialLinks, ...fields } = Object.fromEntries(new FormData(event.currentTarget));
+    setSaving(true);
+    setError(null);
+    try {
+      await sendJson("/api/admin/settings", "POST", {
+        ...fields,
+        socialLinks: String(socialLinks)
+          .split("\n")
+          .map((link) => link.trim())
+          .filter(Boolean),
+      });
+      toast.success("Settings saved");
+    } catch (err) {
+      setError(messageFrom(err));
+    } finally {
+      setSaving(false);
+    }
+  }
 
-	return (
-		<div className="min-h-screen flex bg-dark">
-			<AdminSidebar />
-			<div className="flex-1 flex flex-col">
-				<AdminTopbar />
-				<main className="flex-1 p-8 w-full">
-					<h1 className="text-2xl font-bold text-white mb-8">Settings</h1>
-					<GlassCard className="p-8">
-						{loading ? (
-							<div className="text-gray-300">Loading...</div>
-						) : (
-							<form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-								<input
-									type="text"
-									name="siteTitle"
-									placeholder="Site Title"
-									className="px-4 py-3 rounded-lg bg-dark/80 border border-glassBorder text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-									defaultValue={settings?.siteTitle || ""}
-									required
-								/>
-								<input
-									type="email"
-									name="contactEmail"
-									placeholder="Contact Email"
-									className="px-4 py-3 rounded-lg bg-dark/80 border border-glassBorder text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-									defaultValue={settings?.contactEmail || ""}
-									required
-								/>
-								<input
-									type="text"
-									name="socialLinks"
-									placeholder="Social Links (comma separated)"
-									className="px-4 py-3 rounded-lg bg-dark/80 border border-glassBorder text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-									defaultValue={settings?.socialLinks?.join(", ") || ""}
-								/>
-								<textarea
-									name="footerContent"
-									placeholder="Footer Content"
-									rows={3}
-									className="px-4 py-3 rounded-lg bg-dark/80 border border-glassBorder text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-									defaultValue={settings?.footerContent || ""}
-								/>
-								<button
-									type="submit"
-									   className="mt-2 px-6 py-3 rounded-xl bg-linear-to-r from-pink-500 to-indigo-500 text-black font-semibold shadow-lg hover:scale-105 transition-transform"
-									disabled={saving}
-								>
-									{saving ? "Saving..." : "Save Settings"}
-								</button>
-							</form>
-						)}
-					</GlassCard>
-				</main>
-			</div>
-		</div>
-	);
+  return (
+    <form onSubmit={save} className="max-w-xl space-y-5">
+      <div>
+        <label htmlFor="siteTitle" className="field-label">
+          Site title
+        </label>
+        <input id="siteTitle" name="siteTitle" required maxLength={200} defaultValue={settings.siteTitle} className="field" />
+      </div>
+      <div>
+        <label htmlFor="contactEmail" className="field-label">
+          Contact email
+        </label>
+        <input
+          id="contactEmail"
+          name="contactEmail"
+          type="email"
+          required
+          maxLength={254}
+          defaultValue={settings.contactEmail}
+          className="field"
+        />
+      </div>
+      <div>
+        <label htmlFor="socialLinks" className="field-label">
+          Social links, one per line
+        </label>
+        <textarea id="socialLinks" name="socialLinks" defaultValue={settings.socialLinks?.join("\n")} className="field" />
+      </div>
+      <div>
+        <label htmlFor="footerContent" className="field-label">
+          Footer text
+        </label>
+        <textarea id="footerContent" name="footerContent" maxLength={2000} defaultValue={settings.footerContent} className="field" />
+      </div>
+      <FormError message={error} />
+      <button type="submit" disabled={saving} className="btn btn-filled">
+        {saving ? "Saving…" : "Save settings"}
+      </button>
+    </form>
+  );
 }

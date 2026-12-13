@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="One sheet of paper on top of a pile">
+<defs>
+<radialGradient id="bg" cx=".3" cy="0" r="1.1"><stop offset="0" stop-color="#2b2b31"/><stop offset=".55" stop-color="#131316"/><stop offset="1" stop-color="#08080a"/></radialGradient>
+<linearGradient id="glass" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient>
+<linearGradient id="bright" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#d9d9e0" stop-opacity=".7"/></linearGradient>
+</defs>
+<rect width="1200" height="800" fill="url(#bg)"/>
+<rect x="420" y="150" width="400" height="520" rx="26" fill="url(#glass)" stroke="#fff" stroke-opacity=".5" stroke-width="2" transform="rotate(13 620 410)"/>
+<rect x="410" y="145" width="400" height="520" rx="26" fill="url(#glass)" stroke="#fff" stroke-opacity=".5" stroke-width="2" transform="rotate(5 610 405)"/>
+<g transform="rotate(-4 590 400)">
+<rect x="390" y="140" width="400" height="520" rx="26" fill="#1a1a1e" fill-opacity=".92"/>
+<rect x="390" y="140" width="400" height="520" rx="26" fill="url(#glass)" stroke="#fff" stroke-opacity=".5" stroke-width="2" />
+<rect x="436" y="192" width="190" height="26" rx="13" fill="url(#bright)"/>
+<circle cx="448" cy="283" r="9" fill="#fff" fill-opacity=".85"/><rect x="476" y="276" width="250" height="14" rx="7" fill="#fff" fill-opacity="0.4"/>
+<circle cx="448" cy="341" r="9" fill="#fff" fill-opacity=".85"/><rect x="476" y="334" width="210" height="14" rx="7" fill="#fff" fill-opacity="0.4"/>
+<circle cx="448" cy="399" r="9" fill="#fff" fill-opacity=".85"/><rect x="476" y="392" width="262" height="14" rx="7" fill="#fff" fill-opacity="0.4"/>
+<circle cx="448" cy="457" r="9" fill="#fff" fill-opacity=".85"/><rect x="476" y="450" width="180" height="14" rx="7" fill="#fff" fill-opacity="0.4"/>
+<circle cx="448" cy="515" r="9" fill="#fff" fill-opacity=".85"/><rect x="476" y="508" width="236" height="14" rx="7" fill="#fff" fill-opacity="0.4"/>
+<circle cx="448" cy="573" r="9" fill="#fff" fill-opacity=".85"/><rect x="476" y="566" width="150" height="14" rx="7" fill="#fff" fill-opacity="0.4"/>
+</g>
+</svg>

@@ -1,0 +1,454 @@
+/* Sizes follow the width of the glass: --s is one unit of a 1730px wide block, as in the design. */
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: 100svh;
+  min-height: 37.5rem;
+  /* Pulls the hero up under the site header, which is hidden while this menu is in view. */
+  margin-top: calc(-4rem - 1px);
+  background: #050507;
+  color: var(--label);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.menuLine {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 18%;
+}
+
+.page {
+  position: absolute;
+  inset: 8.5% 5.5%;
+  display: grid;
+  grid-template-rows: 10.8% minmax(0, 1fr);
+  gap: 14px;
+  container: page / size;
+  transform-origin: 0 0;
+}
+
+/* Every colour that's printed comes from --ink or --box, which the canvas reads. Both are registered as colours in
+   globals.css, so their transitions can be printed too. */
+.page a,
+.page button,
+.page p,
+.page li {
+  color: var(--ink);
+}
+.page a,
+.page button {
+  transition:
+    --ink 0.2s,
+    --box 0.2s;
+}
+[data-look="glass"] .page,
+[data-look="glass"] .page :is(a, button, p, li, h1) {
+  background: none;
+  color: transparent;
+}
+/* Not through opacity or colour, which the canvas still has to read. */
+[data-look="glass"] .page svg {
+  visibility: hidden;
+}
+.hero ::selection {
+  background: rgb(70 130 255 / 0.45);
+}
+
+/* --- Menu --- */
+
+.nav {
+  --s: calc(100cqw / 1730);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-radius: max(20px * 100cqw / 1730px, 10px);
+  padding-inline: max(34 * var(--s), 1rem);
+  font-size: max(16 * var(--s), 0.875rem);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.nav a,
+.menuButton {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+}
+.logo {
+  /* The brand kit asks for 36 to 48px in a menu. */
+  height: clamp(2.25rem, 50 * var(--s), 3rem);
+  margin-left: -0.375rem;
+}
+.links {
+  display: flex;
+}
+.links a {
+  --ink: rgb(255 255 255 / 0.6);
+  padding-inline: max(13 * var(--s), 0.5625rem);
+}
+.links a:is(:hover, :focus-visible, [aria-current]) {
+  --ink: #fff;
+}
+.navAction {
+  --ink: rgb(255 255 255 / 0.9);
+}
+.navAction:hover {
+  --ink: #fff;
+}
+.menuButton {
+  --ink: #fff;
+  --box: rgb(255 255 255 / 0.1);
+  display: none;
+  border-radius: 999px;
+  background: var(--box);
+  padding-inline: 1.125rem;
+}
+
+/* --- Panel --- */
+
+.panel {
+  --s: calc(100cqw / 1730);
+  /* Height of this panel: the block without the menu and the gap. */
+  --h: calc(89.2cqh - 14px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: calc(var(--h) * 0.125) max(56 * var(--s), 1.375rem) 0;
+}
+.panel > :not(.still, .phoenix) {
+  position: relative;
+}
+.phoenix {
+  position: absolute;
+  top: 15%;
+  right: 2.5%;
+  width: auto;
+  height: min(70%, 34cqw);
+  color: #fff;
+  /* White light caught in the glass, fading toward the tail. print.ts draws the same fade. */
+  opacity: 0.8;
+  mask-image: linear-gradient(rgb(0 0 0), rgb(0 0 0 / 0.08) 86%);
+}
+.eyebrow {
+  --ink: rgb(255 255 255 / 0.58);
+  font-size: max(11 * var(--s), 0.75rem);
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.title {
+  max-width: 9.4em;
+  margin-top: calc(var(--h) * 0.06);
+  background: linear-gradient(#dcdce0, #bdbdc3);
+  background-clip: text;
+  color: transparent;
+  font-family: inherit;
+  font-size: min(7.8cqw, var(--h) * 0.2);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 0.97;
+}
+.lead {
+  --ink: rgb(255 255 255 / 0.62);
+  /* Small text stays on the first piece, where the moving cuts can't hide a letter. */
+  max-width: min(34em, 26cqw);
+  margin-top: calc(var(--h) * 0.055);
+  font-size: max(17 * var(--s), 0.9375rem);
+  line-height: 1.55;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem max(28 * var(--s), 1.25rem);
+  max-width: 31cqw;
+  margin-top: calc(var(--h) * 0.06);
+  font-size: max(15 * var(--s), 0.875rem);
+  font-weight: 500;
+}
+.actions > * {
+  display: inline-flex;
+  min-height: max(40 * var(--s), 2.75rem);
+  align-items: center;
+}
+.page .pill {
+  --ink: #0b0b0d;
+  --box: #e6e6ea;
+  border-radius: 6px;
+  background: var(--box);
+  padding-inline: max(20 * var(--s), 1.125rem);
+}
+.page .pill:hover {
+  --box: #36d67e;
+}
+.page .textLink {
+  --ink: rgb(255 255 255 / 0.9);
+  text-underline-offset: 4px;
+}
+.textLink:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+[data-look="glass"] .page .textLink {
+  text-decoration: none;
+}
+.panel .facts {
+  position: absolute;
+  right: max(56 * var(--s), 1.375rem);
+  bottom: calc(var(--h) * 0.055);
+  left: max(56 * var(--s), 1.375rem);
+  display: flex;
+  gap: 0.25rem max(32 * var(--s), 1.25rem);
+  font-size: max(12 * var(--s), 0.8125rem);
+}
+.facts li {
+  --ink: rgb(255 255 255 / 0.6);
+}
+.facts li:nth-child(n + 3) {
+  margin-left: auto;
+}
+
+/* --- Tall and narrow screens --- */
+
+@media (max-width: 40rem) {
+  .page {
+    inset: 1rem;
+  }
+}
+@container page (max-width: 54rem) {
+  .links,
+  .nav .navAction {
+    display: none;
+  }
+  .menuButton {
+    display: inline-flex;
+  }
+}
+@container page (max-aspect-ratio: 1 / 1) {
+  .panel {
+    padding-top: calc(var(--h) * 0.06);
+  }
+  .title {
+    max-width: 7.2em;
+    font-size: min(13cqw, var(--h) * 0.1);
+  }
+  .title,
+  .lead,
+  .actions {
+    margin-top: calc(var(--h) * 0.035);
+  }
+  .lead,
+  .actions {
+    max-width: min(34em, 68cqw);
+  }
+  .panel .facts {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: 0.5rem;
+  }
+  .facts li:nth-child(n + 3) {
+    margin-left: 0;
+  }
+  /* The long one gets a row of its own. */
+  .facts li:nth-child(3) {
+    order: 1;
+  }
+  .phoenix {
+    top: auto;
+    right: 4%;
+    bottom: 14%;
+    height: min(30%, 50cqw);
+  }
+}
+
+/* Shorter phones: the links come down further, so the mark keeps to the corner beside them. */
+@container page (max-height: 50rem) and (max-aspect-ratio: 1 / 1) {
+  .phoenix {
+    height: min(17%, 27cqw);
+  }
+}
+
+/* --- Short or small windows --- */
+
+@container page (max-height: 42rem) and (max-aspect-ratio: 1 / 1) {
+  .panel {
+    padding-top: calc(var(--h) * 0.05);
+  }
+  .title,
+  .lead,
+  .actions {
+    margin-top: calc(var(--h) * 0.028);
+  }
+}
+@container page (max-height: 40rem) and (min-aspect-ratio: 1 / 1) {
+  .panel {
+    padding-top: calc(var(--h) * 0.07);
+  }
+  .title {
+    font-size: min(7.8cqw, var(--h) * 0.17);
+  }
+  .title,
+  .lead,
+  .actions {
+    margin-top: calc(var(--h) * 0.04);
+  }
+}
+@container page (max-width: 64rem) and (min-aspect-ratio: 1 / 1) {
+  .eyebrow {
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+  }
+  .panel .facts {
+    align-items: flex-end;
+  }
+  .facts li:last-child {
+    width: min-content;
+    min-width: 5em;
+    text-align: right;
+  }
+}
+
+@container page (max-width: 54rem) and (min-aspect-ratio: 1 / 1) {
+  .eyebrow {
+    letter-spacing: 0;
+  }
+}
+
+/* --- What we do --- */
+
+.services {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+[data-view="services"] .services {
+  opacity: 1;
+  transition: opacity 0.4s 0.28s;
+}
+.column {
+  width: 33.9%;
+  margin-left: 32.4%;
+  padding-block: calc(35.9svh - 1.1rem) 3rem;
+}
+.column h2 {
+  color: #fff;
+  font-family: inherit;
+  font-size: max(1.36vw, 1.25rem);
+  font-weight: 650;
+  letter-spacing: -0.022em;
+  line-height: 1.2;
+}
+.column p {
+  margin-top: max(1.05vw, 0.875rem);
+  color: rgb(255 255 255 / 0.62);
+  font-size: max(0.73vw, 0.9375rem);
+  line-height: 1.72;
+}
+.column a {
+  color: #fff;
+  font-weight: 600;
+}
+.column a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.back {
+  position: absolute;
+  z-index: 1;
+  top: 23.8%;
+  left: 21.9%;
+  /* As large as the piece of glass it sits on. */
+  width: max(9.2vw, 7rem);
+  height: max(4.4vw, 2.75rem);
+  margin: calc(max(4.4vw, 2.75rem) / -2) 0 0 calc(max(9.2vw, 7rem) / -2);
+  color: #fff;
+  font-size: max(0.66vw, 0.875rem);
+  font-weight: 500;
+  transform-origin: 0 0;
+  transition:
+    color 0.2s,
+    opacity 0.2s;
+}
+.back:hover {
+  color: #b9abff;
+}
+[data-view="home"] .back {
+  opacity: 0;
+}
+
+@media (max-width: 56.24rem) {
+  .column {
+    width: auto;
+    max-width: 38rem;
+    margin-inline: 1.5rem;
+    padding-top: calc(13.5svh + 2.5rem);
+  }
+  .back {
+    top: 10%;
+    left: 25%;
+  }
+}
+
+/* --- The still version --- */
+
+.still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.stillRim,
+.stillGap {
+  fill: url("#still-glass");
+  stroke: rgb(255 255 255 / 0.4);
+  stroke-linejoin: round;
+  stroke-width: 12px;
+  vector-effect: non-scaling-stroke;
+}
+.stillGap {
+  fill: none;
+  stroke: #050507;
+  stroke-width: 10px;
+}
+[data-look="still"] .nav,
+[data-look="waiting"] .nav {
+  border: 1px solid rgb(255 255 255 / 0.22);
+  background: linear-gradient(165deg, #34343b, #17171b 60%);
+}
+
+/* Shown after a pause in case the glass takes long to load, and straight away when motion is reduced. */
+[data-look="waiting"] .page {
+  animation: show 0.4s 2.5s backwards;
+}
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-look="waiting"] .page {
+    animation: none;
+  }
+}
+[data-look="still"][data-view="services"] .page,
+[data-look="waiting"][data-view="services"] .page {
+  opacity: 0;
+}
+.hero:not([data-look="glass"]) .back {
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 0.75rem;
+  background: #17171b;
+}

@@ -1,145 +1,109 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { FaBriefcase, FaFileAlt, FaFileSignature, FaFolderOpen, FaUsers } from "react-icons/fa";
-import { PencilLine, PlusCircle, Tags, UserPlus } from "lucide-react";
-import AdminSidebar from "@/components/AdminSidebar";
-import AdminTopbar from "@/components/AdminTopbar";
-import DeviceTypeChart from "@/components/DeviceTypeChart";
+import { ChevronRight } from "lucide-react";
+import { AdminHeader, LoadError, Loading } from "@/components/admin/ui";
+import { useResource } from "@/components/admin/useResource";
+import { dateTime } from "@/lib/format";
+import type { BlogPostSummary, ProjectSummary } from "@/lib/types";
 
-type Stats = {
-  services: number;
-  publishedPosts: number;
-  categories: number;
-  authors: number;
-  portfolio: number;
-};
+type Message = { _id: string; name: string; subject?: string; message: string; createdAt: string };
+type Proposal = { _id: string; name: string; type: string; total: number; createdAt: string };
+type Testimonial = { id: string; approved?: boolean; rejected?: boolean };
 
-export default function AdminDashboardPage() {
-  const [stats, setStats] = useState<Stats>({
-    services: 0,
-    publishedPosts: 0,
-    categories: 0,
-    authors: 0,
-    portfolio: 0,
-  });
-  const [loading, setLoading] = useState(true);
+export default function DashboardPage() {
+  const messages = useResource<{ requests: Message[] }>("/api/contact");
+  const proposals = useResource<Proposal[]>("/api/admin/requests");
+  const testimonials = useResource<Testimonial[]>("/api/testimonials/all");
+  const posts = useResource<BlogPostSummary[]>("/api/admin/blog");
+  const projects = useResource<ProjectSummary[]>("/api/admin/portfolio");
 
-  useEffect(() => {
-    fetchStats();
-  }, []);
+  const all = [messages, proposals, testimonials, posts, projects];
+  const error = all.find((resource) => resource.error)?.error;
+  const header = <AdminHeader title="Dashboard" />;
 
-  async function fetchStats() {
-    setLoading(true);
-    try {
-      const [servicesRes, postsRes, categoriesRes, authorsRes, portfolioRes] = await Promise.all([
-        fetch("/api/admin/services"),
-        fetch("/api/admin/blog"),
-        fetch("/api/admin/categories"),
-        fetch("/api/admin/authors"),
-        fetch("/api/admin/portfolio"),
-      ]);
-
-      const services = await servicesRes.json();
-      const posts = await postsRes.json();
-      const categories = await categoriesRes.json();
-      const authors = await authorsRes.json();
-      const portfolio = await portfolioRes.json();
-
-      setStats({
-        services: Array.isArray(services) ? services.length : 0,
-        publishedPosts: Array.isArray(posts) ? posts.filter((p: any) => (p.status ?? "published") === "published").length : 0,
-        categories: Array.isArray(categories) ? categories.length : 0,
-        authors: Array.isArray(authors) ? authors.length : 0,
-        portfolio: Array.isArray(portfolio) ? portfolio.length : 0,
-      });
-    } catch {
-      setStats({ services: 0, publishedPosts: 0, categories: 0, authors: 0, portfolio: 0 });
-    } finally {
-      setLoading(false);
-    }
+  if (error) {
+    return (
+      <>
+        {header}
+        <LoadError message={error} onRetry={() => all.forEach((resource) => resource.reload())} />
+      </>
+    );
+  }
+  if (!messages.data || !proposals.data || !testimonials.data || !posts.data || !projects.data) {
+    return (
+      <>
+        {header}
+        <Loading />
+      </>
+    );
   }
 
+  const pending = testimonials.data.filter((item) => !item.approved && !item.rejected).length;
+  const figures = [
+    { label: "Messages", value: messages.data.requests.length, href: "/admin/requests/contact" },
+    { label: "Proposal requests", value: proposals.data.length, href: "/admin/dashboard/requests" },
+    { label: "Testimonials to review", value: pending, href: "/admin/testimonials" },
+    { label: "Blog posts", value: posts.data.length, href: "/admin/blog" },
+    { label: "Projects", value: projects.data.length, href: "/admin/portfolio" },
+  ];
+
+  const recent = [
+    ...messages.data.requests.map((item) => ({
+      id: item._id,
+      name: item.name,
+      detail: item.subject || item.message,
+      createdAt: item.createdAt,
+      href: "/admin/requests/contact",
+    })),
+    ...proposals.data.map((item) => ({
+      id: item._id,
+      name: item.name,
+      detail: `${item.type}, $${item.total.toLocaleString("en-US")}`,
+      createdAt: item.createdAt,
+      href: "/admin/dashboard/requests",
+    })),
+  ]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 6);
+
   return (
-    <div className="min-h-screen bg-slate-100 md:flex">
-      <AdminSidebar />
-      <div className="flex-1">
-        <AdminTopbar />
-        <main className="p-4 md:p-8">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h1 className="text-3xl font-bold text-slate-900 md:text-4xl">Dashboard</h1>
-              <p className="mt-1 text-slate-600">Track content, portfolio, and team activity from one place.</p>
-            </div>
-            <Link href="/admin/settings" className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">
-              Open Settings
+    <>
+      {header}
+      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        {figures.map(({ label, value, href }) => (
+          <li key={label}>
+            <Link href={href} className="flex h-full flex-col justify-between glass p-5 transition-colors hover:bg-fill">
+              <span className="text-callout text-label-2">{label}</span>
+              <span className="mt-3 text-title-1 tabular-nums">{value}</span>
             </Link>
-          </div>
+          </li>
+        ))}
+      </ul>
 
-          {loading ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-6 text-slate-500">Loading dashboard stats...</div>
-          ) : (
-            <>
-              <section className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-                <StatCard label="Services" value={stats.services} icon={<FaFileAlt className="h-5 w-5" />} />
-                <StatCard label="Published Posts" value={stats.publishedPosts} icon={<FaFileSignature className="h-5 w-5" />} />
-                <StatCard label="Categories" value={stats.categories} icon={<FaFolderOpen className="h-5 w-5" />} />
-                <StatCard label="Authors" value={stats.authors} icon={<FaUsers className="h-5 w-5" />} />
-                <StatCard label="Portfolio" value={stats.portfolio} icon={<FaBriefcase className="h-5 w-5" />} />
-              </section>
-
-              <section className="mt-6 grid grid-cols-1 gap-4 xl:grid-cols-3">
-                <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                  <DeviceTypeChart />
-                </div>
-                <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-                  <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-slate-500">Active Users</h3>
-                  <p className="mt-3 text-4xl font-bold text-slate-900">42.5K</p>
-                  <p className="mt-2 text-sm text-slate-600">24K users increased from last month.</p>
-                </div>
-                <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-                  <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-slate-500">Total Users</h3>
-                  <p className="mt-3 text-4xl font-bold text-slate-900">97.4K</p>
-                  <p className="mt-2 text-sm text-green-600">+12.5% from last month.</p>
-                </div>
-              </section>
-
-              <section className="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-                <h2 className="text-lg font-semibold text-slate-900">Quick Actions</h2>
-                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  <QuickLink href="/admin/blog/create" icon={<PlusCircle size={16} />} label="Create Post" />
-                  <QuickLink href="/admin/blog" icon={<PencilLine size={16} />} label="Manage Posts" />
-                  <QuickLink href="/admin/categories" icon={<Tags size={16} />} label="Manage Categories" />
-                  <QuickLink href="/admin/authors" icon={<UserPlus size={16} />} label="Manage Authors" />
-                </div>
-              </section>
-            </>
-          )}
-        </main>
-      </div>
-    </div>
-  );
-}
-
-function StatCard({ label, value, icon }: { label: string; value: number; icon: React.ReactNode }) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="mb-2 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700">{icon}</div>
-      <p className="text-2xl font-bold text-slate-900">{value}</p>
-      <p className="mt-1 text-sm text-slate-600">{label}</p>
-    </div>
-  );
-}
-
-function QuickLink({ href, icon, label }: { href: string; icon: React.ReactNode; label: string }) {
-  return (
-    <Link
-      href={href}
-      className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
-    >
-      {icon}
-      <span>{label}</span>
-    </Link>
+      <section aria-labelledby="recent-title" className="mt-10">
+        <h2 id="recent-title" className="text-title-3">
+          Latest from visitors
+        </h2>
+        {recent.length === 0 ? (
+          <p className="mt-2 text-label-2">Messages and proposal requests will show up here.</p>
+        ) : (
+          <ul className="group-list mt-4">
+            {recent.map((item) => (
+              <li key={item.id}>
+                <Link href={item.href} className="flex items-center gap-4 px-5 py-3.5 hover:bg-fill">
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">{item.name}</span>
+                    <span className="block truncate text-callout text-label-2">{item.detail}</span>
+                  </span>
+                  <span className="hidden shrink-0 text-callout text-label-2 sm:block">{dateTime(item.createdAt)}</span>
+                  <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-control" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
   );
 }

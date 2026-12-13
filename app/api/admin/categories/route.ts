@@ -1,24 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
-import { dbConnect } from "@/lib/db";
+import { NextResponse } from "next/server";
+import { adminRoute, readJson, text } from "@/lib/api";
 import Category from "@/models/Category";
-import { requireAdmin } from "@/lib/adminAuth";
 
-export async function GET() {
-  const unauthorized = await requireAdmin();
-  if (unauthorized) return unauthorized;
-  await dbConnect();
-  const categories = await Category.find({});
-  return NextResponse.json(categories);
-}
+export const GET = adminRoute(async () => {
+  return NextResponse.json(await Category.find({}).sort({ name: 1 }).lean());
+});
 
-export async function POST(req: NextRequest) {
-  const unauthorized = await requireAdmin();
-  if (unauthorized) return unauthorized;
-  await dbConnect();
-  const { name } = await req.json();
-  if (!name) return NextResponse.json({ error: "Name required" }, { status: 400 });
-  const exists = await Category.findOne({ name });
-  if (exists) return NextResponse.json({ error: "Category exists" }, { status: 400 });
-  const category = await Category.create({ name });
-  return NextResponse.json(category);
-}
+export const POST = adminRoute(async (request: Request) => {
+  const name = text(await readJson(request), "name", { label: "Name", required: true, max: 80 });
+  return NextResponse.json(await Category.create({ name }), { status: 201 });
+});
